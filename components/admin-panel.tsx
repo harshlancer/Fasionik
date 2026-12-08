@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, LogOut, Plus, Upload, X } from 'lucide-react';
 import type { Product } from '@/lib/products';
@@ -26,9 +26,14 @@ const blankProduct: Product = {
   stock: 10,
 };
 
-export default function AdminPanel() {
-  const [user, setUser] = useState<AdminUser | null>(null);
-  const [checkingAuth, setCheckingAuth] = useState(true);
+export default function AdminPanel({
+  initialUser = null,
+  initialProducts = [],
+}: {
+  initialUser?: AdminUser | null;
+  initialProducts?: Product[];
+}) {
+  const [user, setUser] = useState<AdminUser | null>(initialUser);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [authName, setAuthName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
@@ -36,7 +41,7 @@ export default function AdminPanel() {
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
 
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<Product[]>(initialProducts);
   const [tab, setTab] = useState<'products' | 'settings'>('products');
   const [editing, setEditing] = useState<Product | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -57,23 +62,6 @@ export default function AdminPanel() {
       setProducts(data.products || []);
     }
   };
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await fetch('/api/auth/me', { cache: 'no-store' });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.user?.role === 'admin') {
-            setUser(data.user);
-            await loadProducts();
-          }
-        }
-      } finally {
-        setCheckingAuth(false);
-      }
-    })();
-  }, []);
 
   const persistProducts = async (next: Product[], msg = 'Changes saved') => {
     setProducts(next);
@@ -285,25 +273,13 @@ export default function AdminPanel() {
     await persistProducts(next, 'Stock updated');
   };
 
-  if (checkingAuth) {
-    return (
-      <main className="auth-page">
-        <div className="auth-card">
-          <p className="eyebrow">FASIONIK STUDIO / ADMIN</p>
-          <p className="auth-sub">Checking session...</p>
-        </div>
-      </main>
-    );
-  }
-
   if (!user) {
     return (
       <main className="auth-page">
         <div className="auth-card">
           <div className="auth-top">
             <Link className="wordmark" href="/">
-              FASION<span>IK</span>
-              <i>®</i>
+              <img src="/fasionik-logo.png" alt="FASIONIK" className="brand-logo" />
             </Link>
             <Link href="/" className="admin-link">
               Back to store
@@ -393,8 +369,7 @@ export default function AdminPanel() {
     <main>
       <header className="header">
         <Link className="wordmark" href="/">
-          FASION<span>IK</span>
-          <i>®</i>
+          <img src="/fasionik-logo.png" alt="FASIONIK" className="brand-logo" />
         </Link>
         <div className="header-actions">
           <span className="admin-user-tag">Admin: {user.name}</span>
@@ -484,7 +459,7 @@ export default function AdminPanel() {
                     />
                   </label>
                   <label>
-                    Price (USD)
+                    Price (INR ₹)
                     <input
                       type="number"
                       min="0"
@@ -787,7 +762,7 @@ export default function AdminPanel() {
                       +
                     </button>
                   </div>
-                  <strong>${p.price}</strong>
+                  <strong>₹{p.price.toLocaleString('en-IN')}</strong>
                   <span className={p.status === 'active' ? 'status live' : 'status'}>
                     {p.status}
                   </span>

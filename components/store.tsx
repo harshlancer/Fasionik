@@ -20,9 +20,9 @@ import { starterProducts } from '@/lib/products';
 type CustomerUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
 
 const money = (n: number) =>
-  new Intl.NumberFormat('en-US', {
+  new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'INR',
     maximumFractionDigits: 0,
   }).format(n);
 
@@ -34,6 +34,8 @@ export default function Store() {
   const [drawer, setDrawer] = useState(false);
   const [selected, setSelected] = useState<Product | null>(null);
   const [activeImage, setActiveImage] = useState(0);
+  const [showSizeChart, setShowSizeChart] = useState(false);
+  const [infoModal, setInfoModal] = useState<'size' | 'returns' | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [toast, setToast] = useState('');
 
@@ -144,7 +146,7 @@ export default function Store() {
   return (
     <main>
       <div className="announcement">
-        A little different. A lot more you. <span>WORLDWIDE SHIPPING · NEW DROP LIVE</span>
+        A little different. A lot more you. <span>FREE SHIPPING OVER ₹2,499 · DROP 001 LIVE</span>
       </div>
       <header className="header">
         <button
@@ -154,9 +156,8 @@ export default function Store() {
         >
           <Menu />
         </button>
-        <a className="wordmark" href="#top">
-          FASION<span>IK</span>
-          <i>®</i>
+        <a className="wordmark" href="#top" aria-label="FASIONIK Home">
+          <img src="/fasionik-logo.png" alt="FASIONIK" className="brand-logo" />
         </a>
         <nav className={mobileNav ? 'nav open' : 'nav'}>
           <a href="#shop">Shop all</a>
@@ -201,8 +202,8 @@ export default function Store() {
             Explore the drop <ArrowDownRight size={17} />
           </a>
           <div className="hero-foot">
-            <span>01 / 04 — THE CURRENT ROTATION</span>
-            <span>DESIGNED FOR EVERYWHERE</span>
+            <span>01 / 08 — THE CURRENT ROTATION</span>
+            <span>DESIGNED IN INDIA · SHIPPED WORLDWIDE</span>
           </div>
         </div>
         <div className="hero-image">
@@ -354,19 +355,24 @@ export default function Store() {
 
       <footer>
         <a className="wordmark" href="#top">
-          FASION<span>IK</span>
-          <i>®</i>
+          FASIONIK<i>®</i>
         </a>
-        <p>Independent by nature. Everywhere by design.</p>
+        <p>Independent streetwear. Bold by nature.</p>
         <div>
           <a href="#shop">Shop</a>
           <a href="#story">About</a>
-          <a href="mailto:hello@example.com">Contact</a>
-          <a href="#top">
+          <button type="button" className="footer-link" onClick={() => setInfoModal('size')}>
+            Size guide
+          </button>
+          <button type="button" className="footer-link" onClick={() => setInfoModal('returns')}>
+            Shipping &amp; returns
+          </button>
+          <a href="mailto:support@fasionik.com">support@fasionik.com</a>
+          <a href="#top" aria-label="Instagram">
             <Instagram size={16} />
           </a>
         </div>
-        <small>© 2025 FASIONIK STUDIO. ALL RIGHTS RESERVED.</small>
+        <small>© 2026 FASIONIK STUDIO. ALL RIGHTS RESERVED.</small>
       </footer>
 
       {selected && (
@@ -429,7 +435,12 @@ export default function Store() {
             <div className="quick-info">
               <p className="eyebrow">{selected.category}</p>
               <h2>{selected.name}</h2>
-              <strong>{money(selected.price)}</strong>
+              <div className="price-row">
+                <strong>{money(selected.price)}</strong>
+                {selected.compareAt && selected.compareAt > selected.price && (
+                  <span className="compare-price">{money(selected.compareAt)}</span>
+                )}
+              </div>
               <p className="stock-badge">
                 {selected.stock <= 0
                   ? 'Out of stock'
@@ -438,7 +449,37 @@ export default function Store() {
                     : `${selected.stock} in stock`}
               </p>
               <p>{selected.description}</p>
-              <p className="eyebrow">SELECT SIZE</p>
+              <div className="size-head">
+                <p className="eyebrow">SELECT SIZE</p>
+                <button
+                  type="button"
+                  className="size-guide-btn"
+                  onClick={() => setShowSizeChart((v) => !v)}
+                >
+                  {showSizeChart ? 'Hide size guide' : 'Size guide'}
+                </button>
+              </div>
+              {showSizeChart && (
+                <div className="size-chart-box">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Size</th>
+                        <th>Chest (in)</th>
+                        <th>Length (in)</th>
+                        <th>Shoulder (in)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr><td>S</td><td>42</td><td>27.5</td><td>20.5</td></tr>
+                      <tr><td>M</td><td>44</td><td>28.5</td><td>21.5</td></tr>
+                      <tr><td>L</td><td>46</td><td>29.5</td><td>22.5</td></tr>
+                      <tr><td>XL</td><td>48</td><td>30.5</td><td>23.5</td></tr>
+                      <tr><td>XXL</td><td>50</td><td>31.5</td><td>24.5</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              )}
               <div className="size-row">
                 {selected.sizes.map((s) => (
                   <button
@@ -456,9 +497,65 @@ export default function Store() {
               <small>
                 {selected.stock <= 0
                   ? 'This piece is currently sold out.'
-                  : 'Choose a size to add this piece to your bag.'}
+                  : 'Dispatches within 48h · 7-day easy exchanges & returns.'}
               </small>
             </div>
+          </div>
+        </div>
+      )}
+
+      {infoModal && (
+        <div className="modal-backdrop" onClick={() => setInfoModal(null)}>
+          <div className="auth-card modal-auth" onClick={(e) => e.stopPropagation()}>
+            <button className="close" onClick={() => setInfoModal(null)}>
+              <X />
+            </button>
+            {infoModal === 'size' ? (
+              <>
+                <p className="eyebrow">FASIONIK FIT GUIDE</p>
+                <h2>Oversized Streetwear Sizing</h2>
+                <p className="auth-sub">
+                  Our tees and hoodies are cut with a relaxed drop-shoulder fit. Take your usual size
+                  for an oversized drape, or size down one for a closer fit.
+                </p>
+                <div className="size-chart-box">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Size</th>
+                        <th>Chest (in)</th>
+                        <th>Length (in)</th>
+                        <th>Shoulder (in)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr><td>S</td><td>42</td><td>27.5</td><td>20.5</td></tr>
+                      <tr><td>M</td><td>44</td><td>28.5</td><td>21.5</td></tr>
+                      <tr><td>L</td><td>46</td><td>29.5</td><td>22.5</td></tr>
+                      <tr><td>XL</td><td>48</td><td>30.5</td><td>23.5</td></tr>
+                      <tr><td>XXL</td><td>50</td><td>31.5</td><td>24.5</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="eyebrow">SHIPPING &amp; RETURNS</p>
+                <h2>Fast dispatch. Easy returns.</h2>
+                <p className="auth-sub">
+                  <strong>Shipping:</strong> Orders dispatch within 48 hours. Free shipping across
+                  India on orders over ₹2,499 (flat ₹149 below ₹2,499).
+                </p>
+                <p className="auth-sub">
+                  <strong>7-Day Returns &amp; Exchanges:</strong> Unworn items with tags intact can
+                  be exchanged or returned within 7 days of delivery. Email{' '}
+                  <a href="mailto:support@fasionik.com" style={{ textDecoration: 'underline' }}>
+                    support@fasionik.com
+                  </a>{' '}
+                  with your order ID.
+                </p>
+              </>
+            )}
           </div>
         </div>
       )}

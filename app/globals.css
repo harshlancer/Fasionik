@@ -82,3 +82,18 @@
 
 @media(max-width:950px){.image-slots-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.quick-main{height:260px}.image-slots-grid{grid-template-columns:1fr}}
+
+/* Brand logo, size chart, compare price & footer policy links */
+.brand-logo{height:30px;width:auto;display:block;object-fit:contain}
+.footer-link{border:0;background:none;color:inherit;padding:0;font:inherit;transition:opacity .2s}
+.footer-link:hover{opacity:.5}
+.price-row{display:flex;align-items:baseline;gap:10px}
+.compare-price{font-size:12px;color:#999;text-decoration:line-through}
+.size-head{display:flex;justify-content:space-between;align-items:center;margin-top:24px;margin-bottom:10px}
+.size-head .eyebrow{margin:0}
+.size-guide-btn{border:0;background:none;padding:0;font:10px 'DM Mono';text-decoration:underline;color:#555}
+.size-chart-box{background:#fff;border:1px solid var(--line);padding:10px;margin-bottom:14px;overflow-x:auto}
+.size-chart-box table{width:100%;border-collapse:collapse;font:10px 'DM Mono';text-align:left}
+.size-chart-box th,.size-chart-box td{padding:6px 8px;border-bottom:1px solid #eee}
+.size-chart-box th{color:#777;font-weight:500}
+@media(max-width:600px){.brand-logo{height:24px}}
