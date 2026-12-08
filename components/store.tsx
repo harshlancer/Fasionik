@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowDownRight,
   ArrowRight,
@@ -16,26 +17,47 @@ import {
 } from 'lucide-react';
 import type { Product } from '@/lib/products';
 import { starterProducts } from '@/lib/products';
+import { money, readCart, writeCart, type CartLine } from '@/lib/cart';
 
 type CustomerUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
+type PlacedOrder = {
+  id: string;
+  total: number;
+  shippingFee: number;
+  customerEmail: string;
+  items: { name: string; size: string; qty: number }[];
+};
 
-const money = (n: number) =>
-  new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(n);
+const COLOR_HEX: Record<string, string> = {
+  'Washed black': '#242424',
+  Bone: '#e8e2d5',
+  Charcoal: '#3a3b3c',
+  Ash: '#b8b8b2',
+  'Faded black': '#2d2d2d',
+  Cloud: '#edece8',
+  Natural: '#ded7c5',
+  'Pitch black': '#111111',
+  'Olive drab': '#4e543f',
+  'Jet black': '#141414',
+  Lime: '#c8ff00',
+  Obsidian: '#18191c',
+  Slate: '#596069',
+  'Washed ash': '#999790',
+  Black: '#191919',
+};
 
 export default function Store() {
   const [products, setProducts] = useState<Product[]>(starterProducts);
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
-  const [cart, setCart] = useState<{ id: string; qty: number; size: string }[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [cart, setCart] = useState<CartLine[]>([]);
   const [drawer, setDrawer] = useState(false);
   const [selected, setSelected] = useState<Product | null>(null);
+  const [selectedColor, setSelectedColor] = useState('');
   const [activeImage, setActiveImage] = useState(0);
   const [showSizeChart, setShowSizeChart] = useState(false);
-  const [infoModal, setInfoModal] = useState<'size' | 'returns' | null>(null);
+  const [infoModal, setInfoModal] = useState<'size' | 'returns' | 'privacy' | 'terms' | null>(null);
   const [mobileNav, setMobileNav] = useState(false);
   const [toast, setToast] = useState('');
 
@@ -48,12 +70,31 @@ export default function Store() {
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
 
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [coName, setCoName] = useState('');
+  const [coEmail, setCoEmail] = useState('');
+  const [coPhone, setCoPhone] = useState('');
+  const [coAddress, setCoAddress] = useState('');
+  const [coPayment, setCoPayment] = useState('UPI / QR');
+  const [coLoading, setCoLoading] = useState(false);
+  const [coError, setCoError] = useState('');
+  const [confirmedOrder, setConfirmedOrder] = useState<PlacedOrder | null>(null);
+
   const notify = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 2000);
+    setTimeout(() => setToast(''), 2200);
+  };
+
+  const updateCart = (next: CartLine[]) => {
+    setCart(next);
+    writeCart(next);
   };
 
   useEffect(() => {
+    setCart(readCart());
+    if (typeof window !== 'undefined' && window.location.search.includes('checkout=1')) {
+      setDrawer(true);
+    }
     (async () => {
       try {
         const [prodRes, meRes] = await Promise.all([
@@ -66,7 +107,11 @@ export default function Store() {
         }
         if (meRes.ok) {
           const me = await meRes.json();
-          if (me.user?.role === 'customer') setUser(me.user);
+          if (me.user?.role === 'customer') {
+            setUser(me.user);
+            setCoName(me.user.name);
+            setCoEmail(me.user.email);
+          }
         }
       } catch {
         // Keep starterProducts fallback on transient network error
@@ -81,30 +126,31 @@ export default function Store() {
       live.filter(
         (p) =>
           (filter === 'All' || p.category === filter) &&
-          `${p.name} ${p.tags.join(' ')}`.toLowerCase().includes(search.toLowerCase())
+          `${p.name} ${p.category} ${p.tags.join(' ')}`.toLowerCase().includes(search.toLowerCase())
       ),
     [live, filter, search]
   );
 
-  const add = (p: Product, size: string) => {
+  const add = (p: Product, size: string, color?: string) => {
     if (p.stock <= 0) {
       notify('This item is currently out of stock');
       return;
     }
-    setCart((c) => {
-      const old = c.find((x) => x.id === p.id && x.size === size);
-      return old
-        ? c.map((x) => (x === old ? { ...x, qty: x.qty + 1 } : x))
-        : [...c, { id: p.id, qty: 1, size }];
-    });
-    notify('Added to your bag');
+    const chosenColor = color || p.colors[0] || 'Default';
+    const old = cart.find((x) => x.id === p.id && x.size === size && x.color === chosenColor);
+    const next = old
+      ? cart.map((x) => (x === old ? { ...x, qty: x.qty + 1 } : x))
+      : [...cart, { id: p.id, qty: 1, size, color: chosenColor }];
+    updateCart(next);
+    notify(`Added ${p.name} (${size}) to bag`);
   };
 
   const count = cart.reduce((a, b) => a + b.qty, 0);
-  const total = cart.reduce(
+  const subtotal = cart.reduce(
     (a, b) => a + (products.find((p) => p.id === b.id)?.price || 0) * b.qty,
     0
   );
+  const shippingFee = subtotal === 0 || subtotal >= 2499 ? 0 : 149;
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,6 +173,8 @@ export default function Store() {
         return;
       }
       setUser(data.user);
+      setCoName(data.user.name);
+      setCoEmail(data.user.email);
       setAuthModal(false);
       setAuthPassword('');
       notify(`Welcome, ${data.user.name}`);
@@ -143,12 +191,48 @@ export default function Store() {
     notify('Signed out');
   };
 
+  const handleCheckout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCoError('');
+    setCoLoading(true);
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerName: coName,
+          customerEmail: coEmail,
+          customerPhone: coPhone,
+          shippingAddress: coAddress,
+          paymentMethod: coPayment,
+          items: cart,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCoError(data.error || 'Could not place order.');
+        return;
+      }
+      setConfirmedOrder(data.order);
+      updateCart([]);
+      const prodRes = await fetch('/api/products', { cache: 'no-store' });
+      if (prodRes.ok) {
+        const pd = await prodRes.json();
+        if (Array.isArray(pd.products)) setProducts(pd.products);
+      }
+    } catch {
+      setCoError('Network error. Please try again.');
+    } finally {
+      setCoLoading(false);
+    }
+  };
+
   return (
     <main>
       <div className="announcement">
         A little different. A lot more you. <span>FREE SHIPPING OVER ₹2,499 · DROP 001 LIVE</span>
       </div>
-      <header className="header">
+      <header className="header sticky-header">
         <button
           className="icon-btn mobile-only"
           onClick={() => setMobileNav(!mobileNav)}
@@ -160,11 +244,24 @@ export default function Store() {
           <img src="/fasionik-logo.png" alt="FASIONIK" className="brand-logo" />
         </a>
         <nav className={mobileNav ? 'nav open' : 'nav'}>
-          <a href="#shop">Shop all</a>
-          <a href="#story">Our frequency</a>
-          <a href="#newsletter">Updates</a>
+          <a href="#shop" onClick={() => setMobileNav(false)}>
+            Shop
+          </a>
+          <a href="#story" onClick={() => setMobileNav(false)}>
+            Our story
+          </a>
+          <a href="#newsletter" onClick={() => setMobileNav(false)}>
+            Journal
+          </a>
         </nav>
         <div className="header-actions">
+          <button
+            className="bag-btn"
+            aria-label="Search products"
+            onClick={() => setSearchOpen((v) => !v)}
+          >
+            <Search size={16} /> <span className="desktop-label">Search</span>
+          </button>
           {user ? (
             <button className="admin-link" onClick={handleLogout} title="Click to sign out">
               {user.name} (Sign out)
@@ -186,21 +283,57 @@ export default function Store() {
         </div>
       </header>
 
+      {searchOpen && (
+        <div className="search-overlay">
+          <div className="search-overlay-inner">
+            <Search size={18} />
+            <input
+              autoFocus
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                if (typeof window !== 'undefined' && window.location.hash !== '#shop') {
+                  document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
+              placeholder="Search tees, hoodies, cargos, accessories..."
+            />
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Close search"
+              onClick={() => setSearchOpen(false)}
+            >
+              <X size={18} />
+            </button>
+          </div>
+        </div>
+      )}
+
       <section className="hero" id="top">
         <div className="hero-copy">
-          <p className="eyebrow">INDEPENDENT UNIFORM · DROP 001</p>
+          <p className="eyebrow">DROP 001 / LIMITED RELEASE</p>
           <h1>
             FIND YOUR
             <br />
             <em>own frequency.</em>
           </h1>
           <p className="hero-desc">
-            Streetwear for the side quests, the late nights and the people who never quite fit one
-            category.
+            Heavyweight independent streetwear for the side quests, the late nights, and the people
+            who never quite fit one category.
           </p>
-          <a className="button button-dark" href="#shop">
-            Explore the drop <ArrowDownRight size={17} />
-          </a>
+          <div className="hero-ctas">
+            <a className="button button-dark" href="#shop" onClick={() => setFilter('All')}>
+              Shop new drop <ArrowDownRight size={17} />
+            </a>
+            <a
+              className="button button-outline"
+              href="#shop"
+              onClick={() => setFilter('Hoodies')}
+            >
+              Explore collection <ArrowRight size={16} />
+            </a>
+          </div>
           <div className="hero-foot">
             <span>01 / 08 — THE CURRENT ROTATION</span>
             <span>DESIGNED IN INDIA · SHIPPED WORLDWIDE</span>
@@ -222,8 +355,8 @@ export default function Store() {
 
       <section className="ticker">
         <div>
-          LESS NOISE ✳ MORE PERSONALITY ✳ WEAR WHAT FEELS LIKE YOU ✳ LESS NOISE ✳ MORE PERSONALITY
-          ✳
+          LESS NOISE ✳ MORE PERSONALITY ✳ WEAR WHAT FEELS LIKE YOU ✳ FREE SHIPPING OVER ₹2,499 ✳
+          LESS NOISE ✳ MORE PERSONALITY ✳
         </div>
       </section>
 
@@ -240,7 +373,7 @@ export default function Store() {
           <p className="section-note">
             Small-batch energy. Big main-character potential.
             <br />
-            Find the piece that feels like yours.
+            Hover any piece to quick-add your size or click for full details.
           </p>
         </div>
 
@@ -269,38 +402,75 @@ export default function Store() {
         <div className="product-grid">
           {shown.map((p, i) => (
             <article className="product-card" key={p.id}>
-              <button
-                className="product-image"
-                onClick={() => {
-                  setSelected(p);
-                  setActiveImage(0);
-                }}
-              >
-                <img className="primary-img" src={p.images[0] || ''} alt={p.name} />
-                {p.images[1] && (
-                  <img className="secondary-img" src={p.images[1]} alt={`${p.name} alternate`} />
-                )}
-                <span className="product-index">0{i + 1}</span>
-                {p.images.length > 1 && (
-                  <span className="photo-count">{p.images.length} PHOTOS</span>
-                )}
-                <span className="quick-add">
-                  Quick view <ArrowRight size={14} />
-                </span>
-                {p.stock <= 0 ? (
-                  <span className="pill sold-out">SOLD OUT</span>
-                ) : (
-                  p.featured && <span className="pill">COMMUNITY FAVE</span>
-                )}
-              </button>
+              <div className="product-image-wrap">
+                <Link href={`/product/${p.slug}`} className="product-image">
+                  <img className="primary-img" src={p.images[0] || ''} alt={p.name} />
+                  {p.images[1] && (
+                    <img className="secondary-img" src={p.images[1]} alt={`${p.name} alternate`} />
+                  )}
+                  <span className="product-index">0{i + 1}</span>
+                  {p.images.length > 1 && (
+                    <span className="photo-count">{p.images.length} PHOTOS</span>
+                  )}
+                  {p.stock <= 0 ? (
+                    <span className="pill sold-out">SOLD OUT</span>
+                  ) : (
+                    p.featured && <span className="pill">NEW DROP</span>
+                  )}
+                </Link>
+
+                <div className="card-quick-bar">
+                  <div className="card-sizes">
+                    {p.sizes.slice(0, 4).map((s) => (
+                      <button
+                        type="button"
+                        key={s}
+                        disabled={p.stock <= 0}
+                        onClick={() => add(p, s)}
+                        title={`Quick add ${s}`}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="card-qv-btn"
+                    onClick={() => {
+                      setSelected(p);
+                      setSelectedColor(p.colors[0] || 'Default');
+                      setActiveImage(0);
+                      setShowSizeChart(false);
+                    }}
+                  >
+                    Quick view
+                  </button>
+                </div>
+              </div>
+
               <div className="product-meta">
                 <div>
-                  <h3>{p.name}</h3>
-                  <p>
-                    {p.category} · {p.colors[0]}
-                  </p>
+                  <Link href={`/product/${p.slug}`}>
+                    <h3>{p.name}</h3>
+                  </Link>
+                  <div className="swatch-row">
+                    {p.colors.map((c) => (
+                      <span
+                        key={c}
+                        className="swatch-dot"
+                        style={{ backgroundColor: COLOR_HEX[c] || '#333' }}
+                        title={c}
+                      />
+                    ))}
+                    <p>{p.category}</p>
+                  </div>
                 </div>
-                <strong>{money(p.price)}</strong>
+                <div className="meta-price">
+                  <strong>{money(p.price)}</strong>
+                  {p.compareAt && p.compareAt > p.price && (
+                    <span className="compare-price">{money(p.compareAt)}</span>
+                  )}
+                </div>
               </div>
             </article>
           ))}
@@ -353,26 +523,46 @@ export default function Store() {
         <small>By subscribing, you agree to receive occasional updates.</small>
       </section>
 
-      <footer>
-        <a className="wordmark" href="#top">
-          FASIONIK<i>®</i>
-        </a>
-        <p>Independent streetwear. Bold by nature.</p>
-        <div>
-          <a href="#shop">Shop</a>
-          <a href="#story">About</a>
+      <footer className="footer-4col">
+        <div className="footer-brand">
+          <a className="wordmark" href="#top">
+            FASIONIK<i>®</i>
+          </a>
+          <p>Independent streetwear. Bold by nature, crafted in small batches.</p>
+          <a className="social-pill" href="#top" aria-label="Instagram">
+            <Instagram size={14} /> @fasionik.studio
+          </a>
+        </div>
+        <div className="footer-col">
+          <span className="eyebrow">SHOP</span>
+          <a href="#shop" onClick={() => setFilter('All')}>All drops</a>
+          <a href="#shop" onClick={() => setFilter('Graphic tees')}>Graphic tees</a>
+          <a href="#shop" onClick={() => setFilter('Hoodies')}>Hoodies</a>
+          <a href="#shop" onClick={() => setFilter('Bottoms')}>Bottoms</a>
+        </div>
+        <div className="footer-col">
+          <span className="eyebrow">HELP</span>
+          <a href="mailto:support@fasionik.com">support@fasionik.com</a>
           <button type="button" className="footer-link" onClick={() => setInfoModal('size')}>
             Size guide
           </button>
           <button type="button" className="footer-link" onClick={() => setInfoModal('returns')}>
             Shipping &amp; returns
           </button>
-          <a href="mailto:support@fasionik.com">support@fasionik.com</a>
-          <a href="#top" aria-label="Instagram">
-            <Instagram size={16} />
-          </a>
         </div>
-        <small>© 2026 FASIONIK STUDIO. ALL RIGHTS RESERVED.</small>
+        <div className="footer-col">
+          <span className="eyebrow">LEGAL</span>
+          <button type="button" className="footer-link" onClick={() => setInfoModal('privacy')}>
+            Privacy policy
+          </button>
+          <button type="button" className="footer-link" onClick={() => setInfoModal('terms')}>
+            Terms of service
+          </button>
+          <button type="button" className="footer-link" onClick={() => setInfoModal('returns')}>
+            Refund policy
+          </button>
+        </div>
+        <small className="footer-copy">© 2026 FASIONIK STUDIO. ALL RIGHTS RESERVED.</small>
       </footer>
 
       {selected && (
@@ -449,6 +639,18 @@ export default function Store() {
                     : `${selected.stock} in stock`}
               </p>
               <p>{selected.description}</p>
+              <div className="color-pills" style={{ marginBottom: 12 }}>
+                {selected.colors.map((c) => (
+                  <button
+                    type="button"
+                    key={c}
+                    className={selectedColor === c ? 'active' : ''}
+                    onClick={() => setSelectedColor(c)}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
               <div className="size-head">
                 <p className="eyebrow">SELECT SIZE</p>
                 <button
@@ -486,7 +688,7 @@ export default function Store() {
                     key={s}
                     disabled={selected.stock <= 0}
                     onClick={() => {
-                      add(selected, s);
+                      add(selected, s, selectedColor);
                       setSelected(null);
                     }}
                   >
@@ -494,11 +696,12 @@ export default function Store() {
                   </button>
                 ))}
               </div>
-              <small>
-                {selected.stock <= 0
-                  ? 'This piece is currently sold out.'
-                  : 'Dispatches within 48h · 7-day easy exchanges & returns.'}
-              </small>
+              <div className="quick-footer-links">
+                <small>Dispatches within 48h · 7-day easy returns.</small>
+                <Link href={`/product/${selected.slug}`} className="size-guide-btn">
+                  Full product page →
+                </Link>
+              </div>
             </div>
           </div>
         </div>
@@ -510,7 +713,7 @@ export default function Store() {
             <button className="close" onClick={() => setInfoModal(null)}>
               <X />
             </button>
-            {infoModal === 'size' ? (
+            {infoModal === 'size' && (
               <>
                 <p className="eyebrow">FASIONIK FIT GUIDE</p>
                 <h2>Oversized Streetwear Sizing</h2>
@@ -538,7 +741,8 @@ export default function Store() {
                   </table>
                 </div>
               </>
-            ) : (
+            )}
+            {infoModal === 'returns' && (
               <>
                 <p className="eyebrow">SHIPPING &amp; RETURNS</p>
                 <h2>Fast dispatch. Easy returns.</h2>
@@ -553,6 +757,30 @@ export default function Store() {
                     support@fasionik.com
                   </a>{' '}
                   with your order ID.
+                </p>
+              </>
+            )}
+            {infoModal === 'privacy' && (
+              <>
+                <p className="eyebrow">LEGAL</p>
+                <h2>Privacy Policy</h2>
+                <p className="auth-sub">
+                  Fasionik collects only the contact and shipping details needed to process your
+                  orders and account sessions. We never sell customer data to third parties. Contact{' '}
+                  <a href="mailto:support@fasionik.com" style={{ textDecoration: 'underline' }}>
+                    support@fasionik.com
+                  </a>{' '}
+                  for data requests.
+                </p>
+              </>
+            )}
+            {infoModal === 'terms' && (
+              <>
+                <p className="eyebrow">LEGAL</p>
+                <h2>Terms of Service</h2>
+                <p className="auth-sub">
+                  All designs, graphics, and product photography are property of Fasionik Studio.
+                  Orders are subject to stock availability and dispatch confirmation.
                 </p>
               </>
             )}
@@ -642,6 +870,136 @@ export default function Store() {
         </div>
       )}
 
+      {checkoutOpen && (
+        <div
+          className="modal-backdrop"
+          onClick={() => {
+            setCheckoutOpen(false);
+            setConfirmedOrder(null);
+          }}
+        >
+          <div className="auth-card modal-auth" onClick={(e) => e.stopPropagation()}>
+            <button
+              className="close"
+              onClick={() => {
+                setCheckoutOpen(false);
+                setConfirmedOrder(null);
+              }}
+            >
+              <X />
+            </button>
+
+            {confirmedOrder ? (
+              <>
+                <p className="eyebrow">ORDER CONFIRMED</p>
+                <h2>Thank you.</h2>
+                <p className="auth-sub">
+                  Your order <strong>{confirmedOrder.id}</strong> has been placed and inventory has
+                  been reserved.
+                </p>
+                <div className="size-chart-box">
+                  {confirmedOrder.items.map((it, idx) => (
+                    <div key={idx} style={{ fontSize: 11, padding: '4px 0' }}>
+                      {it.qty}× {it.name} ({it.size})
+                    </div>
+                  ))}
+                  <div
+                    style={{
+                      borderTop: '1px solid #eee',
+                      marginTop: 8,
+                      paddingTop: 8,
+                      fontWeight: 600,
+                      fontSize: 12,
+                    }}
+                  >
+                    Total: {money(confirmedOrder.total)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="button button-dark"
+                  style={{ width: '100%' }}
+                  onClick={() => {
+                    setCheckoutOpen(false);
+                    setConfirmedOrder(null);
+                  }}
+                >
+                  Back to store
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="eyebrow">GUEST CHECKOUT · NO ACCOUNT REQUIRED</p>
+                <h2>Complete order.</h2>
+                <p className="auth-sub">
+                  Subtotal {money(subtotal)} +{' '}
+                  {shippingFee === 0 ? 'Free shipping' : `${money(shippingFee)} shipping`} ={' '}
+                  <strong>{money(subtotal + shippingFee)}</strong>
+                </p>
+                <form className="auth-form" onSubmit={handleCheckout}>
+                  <label>
+                    Full name
+                    <input
+                      required
+                      value={coName}
+                      onChange={(e) => setCoName(e.target.value)}
+                      placeholder="Aarav Sharma"
+                    />
+                  </label>
+                  <label>
+                    Email
+                    <input
+                      type="email"
+                      required
+                      value={coEmail}
+                      onChange={(e) => setCoEmail(e.target.value)}
+                      placeholder="you@example.com"
+                    />
+                  </label>
+                  <label>
+                    Phone number
+                    <input
+                      required
+                      value={coPhone}
+                      onChange={(e) => setCoPhone(e.target.value)}
+                      placeholder="+91 98765 43210"
+                    />
+                  </label>
+                  <label>
+                    Shipping address
+                    <input
+                      required
+                      value={coAddress}
+                      onChange={(e) => setCoAddress(e.target.value)}
+                      placeholder="House/Flat, Street, City, PIN"
+                    />
+                  </label>
+                  <label>
+                    Payment method
+                    <select
+                      value={coPayment}
+                      onChange={(e) => setCoPayment(e.target.value)}
+                      style={{ padding: 11, border: '1px solid #d5d1c8', background: '#fff' }}
+                    >
+                      <option value="UPI / QR">UPI / QR</option>
+                      <option value="Credit / Debit Card">Credit / Debit Card</option>
+                      <option value="Cash on Delivery">Cash on Delivery</option>
+                    </select>
+                  </label>
+                  {coError && <p className="auth-error">{coError}</p>}
+                  <button className="button button-dark" type="submit" disabled={coLoading}>
+                    {coLoading
+                      ? 'Placing order...'
+                      : `Place order (${money(subtotal + shippingFee)})`}
+                    <ArrowRight size={16} />
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
       {drawer && (
         <div className="drawer-backdrop" onClick={() => setDrawer(false)}>
           <aside className="cart-drawer" onClick={(e) => e.stopPropagation()}>
@@ -660,16 +1018,41 @@ export default function Store() {
                     const p = products.find((x) => x.id === line.id);
                     if (!p) return null;
                     return (
-                      <div className="cart-line" key={i}>
+                      <div className="cart-line" key={`${line.id}-${line.size}-${line.color}-${i}`}>
                         <img src={p.images[0] || ''} alt="" />
                         <div>
                           <b>{p.name}</b>
                           <small>
-                            Size: {line.size} · Qty: {line.qty}
+                            Size: {line.size} · {line.color}
                           </small>
+                          <div className="qty-row">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateCart(
+                                  line.qty > 1
+                                    ? cart.map((c, j) => (j === i ? { ...c, qty: c.qty - 1 } : c))
+                                    : cart.filter((_, j) => j !== i)
+                                )
+                              }
+                            >
+                              -
+                            </button>
+                            <span>{line.qty}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateCart(
+                                  cart.map((c, j) => (j === i ? { ...c, qty: c.qty + 1 } : c))
+                                )
+                              }
+                            >
+                              +
+                            </button>
+                          </div>
                           <strong>{money(p.price * line.qty)}</strong>
                         </div>
-                        <button onClick={() => setCart((c) => c.filter((_, j) => i !== j))}>
+                        <button onClick={() => updateCart(cart.filter((_, j) => i !== j))}>
                           Remove
                         </button>
                       </div>
@@ -679,14 +1062,25 @@ export default function Store() {
                 <div className="cart-bottom">
                   <div>
                     <span>Subtotal</span>
-                    <b>{money(total)}</b>
+                    <b>{money(subtotal)}</b>
                   </div>
-                  <small>Shipping and taxes calculated at checkout.</small>
+                  <div className="shipping-line">
+                    <span>Shipping</span>
+                    <span>{shippingFee === 0 ? 'Free' : money(shippingFee)}</span>
+                  </div>
+                  <small>
+                    {subtotal >= 2499
+                      ? 'You unlocked free shipping!'
+                      : `Add ${money(2499 - subtotal)} more for free shipping.`}
+                  </small>
                   <button
                     className="button button-dark"
-                    onClick={() =>
-                      notify('Checkout is a demo. Connect a payment provider to accept orders.')
-                    }
+                    onClick={() => {
+                      setDrawer(false);
+                      setConfirmedOrder(null);
+                      setCoError('');
+                      setCheckoutOpen(true);
+                    }}
                   >
                     Continue to checkout <ArrowRight size={16} />
                   </button>

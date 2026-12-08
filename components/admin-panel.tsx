@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, LogOut, Plus, Upload, X } from 'lucide-react';
 import type { Product } from '@/lib/products';
+import type { Order, OrderStatus } from '@/lib/storage';
 
 type AdminUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
 
@@ -29,9 +30,11 @@ const blankProduct: Product = {
 export default function AdminPanel({
   initialUser = null,
   initialProducts = [],
+  initialOrders = [],
 }: {
   initialUser?: AdminUser | null;
   initialProducts?: Product[];
+  initialOrders?: Order[];
 }) {
   const [user, setUser] = useState<AdminUser | null>(initialUser);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
@@ -42,7 +45,8 @@ export default function AdminPanel({
   const [authLoading, setAuthLoading] = useState(false);
 
   const [products, setProducts] = useState<Product[]>(initialProducts);
-  const [tab, setTab] = useState<'products' | 'settings'>('products');
+  const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const [tab, setTab] = useState<'overview' | 'products' | 'orders' | 'settings'>('products');
   const [editing, setEditing] = useState<Product | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<Product>(blankProduct);
@@ -56,10 +60,30 @@ export default function AdminPanel({
   };
 
   const loadProducts = async () => {
-    const res = await fetch('/api/products?all=1', { cache: 'no-store' });
+    const [prodRes, ordRes] = await Promise.all([
+      fetch('/api/products?all=1', { cache: 'no-store' }),
+      fetch('/api/orders', { cache: 'no-store' }),
+    ]);
+    if (prodRes.ok) {
+      const data = await prodRes.json();
+      setProducts(data.products || []);
+    }
+    if (ordRes.ok) {
+      const ordData = await ordRes.json();
+      setOrders(ordData.orders || []);
+    }
+  };
+
+  const updateOrderStatus = async (id: string, status: OrderStatus) => {
+    const res = await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, status }),
+    });
     if (res.ok) {
       const data = await res.json();
-      setProducts(data.products || []);
+      setOrders(data.orders || []);
+      notify(`Order ${id} marked ${status}`);
     }
   };
 
@@ -399,10 +423,22 @@ export default function AdminPanel({
 
         <div className="admin-tabs">
           <button
+            className={tab === 'overview' ? 'selected' : ''}
+            onClick={() => setTab('overview')}
+          >
+            Overview
+          </button>
+          <button
             className={tab === 'products' ? 'selected' : ''}
             onClick={() => setTab('products')}
           >
             Products ({products.length})
+          </button>
+          <button
+            className={tab === 'orders' ? 'selected' : ''}
+            onClick={() => setTab('orders')}
+          >
+            Orders ({orders.length})
           </button>
           <button
             className={tab === 'settings' ? 'selected' : ''}
@@ -412,7 +448,30 @@ export default function AdminPanel({
           </button>
         </div>
 
-        {tab === 'products' ? (
+        {tab === 'overview' ? (
+          <div className="admin-overview">
+            <div className="overview-grid">
+              <div className="stat-card">
+                <span className="eyebrow">TOTAL REVENUE</span>
+                <strong>
+                  ₹{orders.reduce((sum, o) => sum + o.total, 0).toLocaleString('en-IN')}
+                </strong>
+              </div>
+              <div className="stat-card">
+                <span className="eyebrow">ORDERS</span>
+                <strong>{orders.length}</strong>
+              </div>
+              <div className="stat-card">
+                <span className="eyebrow">ACTIVE PRODUCTS</span>
+                <strong>{products.filter((p) => p.status === 'active').length}</strong>
+              </div>
+              <div className="stat-card">
+                <span className="eyebrow">LOW STOCK (≤ 5)</span>
+                <strong>{products.filter((p) => p.stock <= 5).length}</strong>
+              </div>
+            </div>
+          </div>
+        ) : tab === 'products' ? (
           <>
             <div className="admin-toolbar">
               <div>
@@ -774,6 +833,50 @@ export default function AdminPanel({
               ))}
             </div>
           </>
+        ) : tab === 'orders' ? (
+          <div className="admin-orders">
+            <div className="admin-toolbar">
+              <div>
+                <h2>Customer orders</h2>
+                <p>Track orders placed via guest checkout and update fulfillment status.</p>
+              </div>
+            </div>
+            {orders.length ? (
+              <div className="admin-list">
+                {orders.map((o) => (
+                  <div className="admin-row order-row" key={o.id}>
+                    <div className="admin-product">
+                      <b>
+                        {o.id} · {o.customerName}
+                      </b>
+                      <small>
+                        {o.customerEmail} · {o.customerPhone} · {o.paymentMethod}
+                      </small>
+                      <small>
+                        {o.items.map((it) => `${it.qty}× ${it.name} (${it.size})`).join(', ')}
+                      </small>
+                      <small>{o.shippingAddress}</small>
+                    </div>
+                    <strong>₹{o.total.toLocaleString('en-IN')}</strong>
+                    <select
+                      value={o.status}
+                      onChange={(e) => updateOrderStatus(o.id, e.target.value as OrderStatus)}
+                      className="order-status-select"
+                    >
+                      <option value="pending">Pending</option>
+                      <option value="processing">Processing</option>
+                      <option value="shipped">Shipped</option>
+                      <option value="delivered">Delivered</option>
+                    </select>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="workflow">
+                <p>No orders yet. Orders placed from storefront checkout will appear here.</p>
+              </div>
+            )}
+          </div>
         ) : (
           <div className="workflow">
             <h2>Print-on-demand, without the lock-in.</h2>

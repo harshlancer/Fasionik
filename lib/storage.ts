@@ -148,3 +148,105 @@ export async function verifyUser(
   if (!verifyPassword(password, found.passwordHash)) return null;
   return { id: found.id, name: found.name, email: found.email, role: found.role };
 }
+
+export type OrderItem = {
+  id: string;
+  name: string;
+  size: string;
+  color: string;
+  qty: number;
+  price: number;
+  image?: string;
+};
+
+export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered';
+
+export type Order = {
+  id: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  shippingAddress: string;
+  paymentMethod: string;
+  items: OrderItem[];
+  subtotal: number;
+  shippingFee: number;
+  total: number;
+  status: OrderStatus;
+  createdAt: string;
+};
+
+const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
+
+export async function getOrders(): Promise<Order[]> {
+  await ensureDataDir();
+  try {
+    const raw = await fs.readFile(ORDERS_FILE, 'utf8');
+    return JSON.parse(raw) as Order[];
+  } catch {
+    await fs.writeFile(ORDERS_FILE, '[]', 'utf8');
+    return [];
+  }
+}
+
+export async function createOrder(input: {
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  shippingAddress: string;
+  paymentMethod: string;
+  items: { id: string; size: string; color: string; qty: number }[];
+}): Promise<Order> {
+  const products = await getProducts();
+  const resolvedItems: OrderItem[] = [];
+  let subtotal = 0;
+
+  for (const item of input.items) {
+    const prod = products.find((p) => p.id === item.id && p.status === 'active');
+    if (!prod) throw new Error('One or more items are no longer available.');
+    if (prod.stock < item.qty) {
+      throw new Error(`Insufficient stock for ${prod.name} (${prod.stock} left).`);
+    }
+    prod.stock = Math.max(0, prod.stock - item.qty);
+    subtotal += prod.price * item.qty;
+    resolvedItems.push({
+      id: prod.id,
+      name: prod.name,
+      size: item.size,
+      color: item.color || prod.colors[0] || 'Default',
+      qty: item.qty,
+      price: prod.price,
+      image: prod.images[0] || '',
+    });
+  }
+
+  await saveProducts(products);
+
+  const shippingFee = subtotal >= 2499 ? 0 : 149;
+  const order: Order = {
+    id: `FK-${Date.now().toString(36).toUpperCase()}`,
+    customerName: input.customerName.trim(),
+    customerEmail: input.customerEmail.trim().toLowerCase(),
+    customerPhone: input.customerPhone.trim(),
+    shippingAddress: input.shippingAddress.trim(),
+    paymentMethod: input.paymentMethod || 'UPI / Card',
+    items: resolvedItems,
+    subtotal,
+    shippingFee,
+    total: subtotal + shippingFee,
+    status: 'pending',
+    createdAt: new Date().toISOString(),
+  };
+
+  const orders = await getOrders();
+  orders.unshift(order);
+  await fs.writeFile(ORDERS_FILE, JSON.stringify(orders, null, 2), 'utf8');
+  return order;
+}
+
+export async function updateOrderStatus(id: string, status: OrderStatus): Promise<Order[]> {
+  const orders = await getOrders();
+  const next = orders.map((o) => (o.id === id ? { ...o, status } : o));
+  await fs.writeFile(ORDERS_FILE, JSON.stringify(next, null, 2), 'utf8');
+  return next;
+}

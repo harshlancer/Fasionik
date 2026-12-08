@@ -97,3 +97,84 @@
 .size-chart-box th,.size-chart-box td{padding:6px 8px;border-bottom:1px solid #eee}
 .size-chart-box th{color:#777;font-weight:500}
 @media(max-width:600px){.brand-logo{height:24px}}
+
+/* Fasionik editorial design system & v2 UX */
+:root{--ink:#111111;--paper:#F4F2EC;--muted:#888888;--line:#dcd8cf;--acid:#C8FF00}
+.sticky-header{position:sticky;top:0;z-index:30}
+.search-overlay{position:sticky;top:76px;z-index:29;background:var(--paper);border-bottom:1px solid var(--line);padding:14px 5.5%}
+.search-overlay-inner{display:flex;align-items:center;gap:12px;max-width:720px;margin:auto}
+.search-overlay-inner input{flex:1;border:0;background:transparent;font-size:14px;outline:0}
+.hero-ctas{display:flex;gap:12px;flex-wrap:wrap}
+.button-outline{background:transparent;color:#111;border:1px solid #111;padding:14px 18px}
+.button-outline:hover{background:#111;color:#fff}
+
+/* Product card quick-add bar & swatches */
+.product-image-wrap{position:relative;overflow:hidden}
+.card-quick-bar{position:absolute;bottom:0;left:0;right:0;background:#111111f0;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;transform:translateY(100%);transition:transform .25s ease;z-index:3}
+.product-image-wrap:hover .card-quick-bar{transform:translateY(0)}
+.card-sizes{display:flex;gap:4px}
+.card-sizes button{border:1px solid #444;background:transparent;color:#fff;font:9px 'DM Mono';padding:5px 7px}
+.card-sizes button:hover:not(:disabled){background:var(--acid);color:#111;border-color:var(--acid)}
+.card-sizes button:disabled{opacity:.35;cursor:not-allowed}
+.card-qv-btn{border:0;background:none;color:#fff;font:9px 'DM Mono';text-decoration:underline;text-underline-offset:3px}
+.swatch-row{display:flex;align-items:center;gap:5px;margin-top:4px}
+.swatch-dot{width:10px;height:10px;border-radius:50%;border:1px solid #ccc;display:inline-block}
+.meta-price{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+
+/* 4-column footer */
+.footer-4col{background:#111111;color:#eee;padding:60px 6% 40px;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px;align-items:start}
+.footer-brand .wordmark{font-size:22px;display:inline-block;margin-bottom:10px}
+.footer-brand p{font-size:11px;color:#999;max-width:260px;line-height:1.6;margin:0 0 14px}
+.social-pill{display:inline-flex;align-items:center;gap:6px;border:1px solid #333;padding:7px 11px;font:10px 'DM Mono';color:#eee}
+.footer-col{display:flex;flex-direction:column;gap:10px;font-size:11px;align-items:flex-start}
+.footer-col .eyebrow{margin:0 0 4px;color:#777}
+.footer-col a,.footer-col button{color:#ccc;font-size:11px}
+.footer-col a:hover,.footer-col button:hover{color:var(--acid)}
+.footer-copy{grid-column:1/-1;border-top:1px solid #262626;padding-top:24px;margin-top:12px;color:#777;font:9px 'DM Mono';letter-spacing:.1em}
+
+/* Product Detail Page (/product/[slug]) */
+.pdp-wrap{padding:40px 6% 90px;max-width:1360px;margin:auto}
+.pdp-breadcrumb{display:flex;justify-content:space-between;align-items:center;font:10px 'DM Mono';color:#777;margin-bottom:28px;flex-wrap:wrap;gap:10px}
+.pdp-breadcrumb a{display:inline-flex;align-items:center;gap:6px;color:#111}
+.pdp-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:start}
+.pdp-main{position:relative;aspect-ratio:4/5;background:#e5e2db;overflow:hidden;cursor:zoom-in}
+.pdp-main img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s ease}
+.pdp-main.zoomed{cursor:zoom-out}
+.pdp-main.zoomed img{transform:scale(1.45)}
+.zoom-btn{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:0;background:#fffd;display:grid;place-content:center}
+.pdp-thumbs{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.pdp-thumbs button{padding:0;border:2px solid transparent;width:72px;height:88px;background:#eee}
+.pdp-thumbs button.active{border-color:#111}
+.pdp-thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.pdp-info h1{font:600 clamp(32px,4vw,52px)/.98 'Space Grotesk';letter-spacing:-.05em;margin:0 0 14px}
+.pdp-price strong{font-size:20px}
+.tax-note{font:9px 'DM Mono';color:#888}
+.pdp-desc{font-size:13px;line-height:1.75;color:#555;margin:20px 0}
+.pdp-option{margin-top:20px}
+.pdp-option .eyebrow span{color:#111}
+.color-pills{display:flex;gap:8px;flex-wrap:wrap}
+.color-pills button{border:1px solid #ccc;background:transparent;padding:8px 13px;font-size:11px}
+.color-pills button.active{background:#111;color:#fff;border-color:#111}
+.size-row button.selected{background:#111;color:#fff;border-color:#111}
+.pdp-add-btn{width:100%;margin-top:14px;padding:17px 22px}
+.pdp-perks{margin-top:24px;border-top:1px solid var(--line);padding-top:18px;display:flex;flex-direction:column;gap:10px;font-size:11px;color:#555}
+.pdp-perks>div{display:flex;align-items:center;gap:10px}
+.pdp-related{margin-top:90px;padding-top:50px;border-top:1px solid var(--line)}
+.pdp-related h2{font:600 36px 'Space Grotesk';letter-spacing:-.04em;margin:0 0 28px}
+
+/* Cart qty & quick-footer */
+.qty-row{display:inline-flex;align-items:center;gap:8px;border:1px solid #d5d1c8;width:fit-content;padding:2px 6px}
+.qty-row button{border:0;background:none;text-decoration:none;font-size:12px;padding:2px 4px;color:#111}
+.qty-row span{font:10px 'DM Mono'}
+.shipping-line{display:flex;justify-content:space-between;font-size:11px;color:#666;margin-top:6px}
+.quick-footer-links{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+
+/* Admin Overview & Orders */
+.overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:24px}
+.stat-card{background:#f7f5ef;padding:24px;border:1px solid #ddd8ce;display:flex;flex-direction:column;gap:10px}
+.stat-card .eyebrow{margin:0}
+.stat-card strong{font:600 32px 'Space Grotesk';letter-spacing:-.04em}
+.order-status-select{padding:8px 10px;border:1px solid #ccc;background:#fff;font:10px 'DM Mono'}
+
+@media(max-width:900px){.pdp-grid{grid-template-columns:1fr;gap:28px}.footer-4col{grid-template-columns:1fr 1fr}.overview-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.desktop-label{display:none}.footer-4col{grid-template-columns:1fr}.overview-grid{grid-template-columns:1fr}}
