@@ -178,3 +178,45 @@
 
 @media(max-width:900px){.pdp-grid{grid-template-columns:1fr;gap:28px}.footer-4col{grid-template-columns:1fr 1fr}.overview-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:600px){.desktop-label{display:none}.footer-4col{grid-template-columns:1fr}.overview-grid{grid-template-columns:1fr}}
+
+/* Fasionik 2.0 Blueprint tokens, category showcase, sort/size filters, trust strip & mobile PDP bar */
+:root{--ink:#101010;--paper:#F4F2EC;--muted:#8A8A8A;--acid:#C8FF00}
+.categories-section{padding:80px 7% 20px}
+.cat-head{margin-bottom:28px}
+.cat-head h2{font:600 clamp(36px,4.5vw,56px)/.95 'Space Grotesk';letter-spacing:-.05em;margin:0}
+.cat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.cat-card{position:relative;aspect-ratio:4/5;overflow:hidden;background:#e5e2db;display:block}
+.cat-card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease;filter:saturate(.82)}
+.cat-card:hover img{transform:scale(1.05)}
+.cat-label{position:absolute;inset:auto 0 0 0;background:linear-gradient(0deg,#101010d9,transparent);color:#fff;padding:24px 16px 14px;display:flex;justify-content:space-between;align-items:center;font:600 11px 'DM Mono';letter-spacing:.1em}
+
+.tool-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.size-filter-pills{display:flex;gap:4px}
+.size-filter-pills button{border:1px solid var(--line);background:transparent;padding:6px 10px;font:10px 'DM Mono';color:#666}
+.size-filter-pills button.active{background:#101010;color:#fff;border-color:#101010}
+.sort-select{border:1px solid var(--line);background:var(--paper);padding:6px 10px;font:10px 'DM Mono';color:#333;outline:0}
+
+.trust-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;padding:65px 7%;border-bottom:1px solid var(--line);background:var(--paper)}
+.trust-strip>div{border-top:1px solid #ccc;padding-top:14px;display:flex;flex-direction:column;gap:6px}
+.trust-strip .eyebrow{margin:0}
+.trust-strip b{font:600 15px 'Space Grotesk'}
+.trust-strip p{font-size:11px;color:#666;margin:0;line-height:1.6}
+
+.pdp-specs{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:8px;font-size:11px}
+.pdp-specs>div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e7e3da;padding-bottom:7px}
+.pdp-specs span{color:#777;font:10px 'DM Mono';text-transform:uppercase}
+.pincode-form{display:flex;gap:8px;margin-top:16px}
+.pincode-form input{flex:1;padding:10px 12px;border:1px solid #d5d1c8;background:#fff;font:11px 'DM Mono'}
+.pincode-msg{font:10px 'DM Mono';color:#3d6b18;margin:8px 0 0}
+
+.mobile-sticky-bag{display:none}
+@media(max-width:900px){.cat-grid{grid-template-columns:repeat(2,1fr)}.trust-strip{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){
+  .sticky-tools{position:sticky;top:64px;z-index:20;background:var(--paper);padding-top:10px}
+  .trust-strip{grid-template-columns:1fr}
+  .mobile-sticky-bag{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:35;background:#101010;color:#fff;padding:12px 16px;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #2b2b2b}
+  .mobile-sticky-bag>div{display:flex;flex-direction:column;gap:2px;font-size:12px}
+  .mobile-sticky-bag span{font:10px 'DM Mono';color:var(--acid)}
+  .mobile-sticky-bag .button{background:var(--acid);color:#101010;padding:11px 16px}
+  .pdp-wrap{padding-bottom:96px}
+}

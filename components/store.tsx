@@ -121,15 +121,19 @@ export default function Store() {
 
   const live = products.filter((p) => p.status === 'active');
   const categories = ['All', ...Array.from(new Set(live.map((p) => p.category)))];
-  const shown = useMemo(
-    () =>
-      live.filter(
-        (p) =>
-          (filter === 'All' || p.category === filter) &&
-          `${p.name} ${p.category} ${p.tags.join(' ')}`.toLowerCase().includes(search.toLowerCase())
-      ),
-    [live, filter, search]
-  );
+  const [sizeFilter, setSizeFilter] = useState('All');
+  const [sortBy, setSortBy] = useState<'featured' | 'newest' | 'price-asc'>('featured');
+  const shown = useMemo(() => {
+    const filtered = live.filter(
+      (p) =>
+        (filter === 'All' || p.category.toLowerCase() === filter.toLowerCase()) &&
+        (sizeFilter === 'All' || p.sizes.includes(sizeFilter)) &&
+        `${p.name} ${p.category} ${p.tags.join(' ')}`.toLowerCase().includes(search.toLowerCase())
+    );
+    if (sortBy === 'price-asc') return [...filtered].sort((a, b) => a.price - b.price);
+    if (sortBy === 'newest') return [...filtered].reverse();
+    return [...filtered].sort((a, b) => Number(b.featured) - Number(a.featured));
+  }, [live, filter, sizeFilter, sortBy, search]);
 
   const add = (p: Product, size: string, color?: string) => {
     if (p.stock <= 0) {
@@ -150,7 +154,7 @@ export default function Store() {
     (a, b) => a + (products.find((p) => p.id === b.id)?.price || 0) * b.qty,
     0
   );
-  const shippingFee = subtotal === 0 || subtotal >= 2499 ? 0 : 149;
+  const shippingFee = subtotal === 0 || subtotal >= 999 ? 0 : 149;
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -230,7 +234,7 @@ export default function Store() {
   return (
     <main>
       <div className="announcement">
-        A little different. A lot more you. <span>FREE SHIPPING OVER ₹2,499 · DROP 001 LIVE</span>
+        NEW DROP 001 IS HERE <span>· FREE SHIPPING ABOVE ₹999</span>
       </div>
       <header className="header sticky-header">
         <button
@@ -244,14 +248,17 @@ export default function Store() {
           <img src="/fasionik-logo.png" alt="FASIONIK" className="brand-logo" />
         </a>
         <nav className={mobileNav ? 'nav open' : 'nav'}>
+          <a href="#shop" onClick={() => { setFilter('All'); setMobileNav(false); }}>
+            New Drop
+          </a>
           <a href="#shop" onClick={() => setMobileNav(false)}>
             Shop
           </a>
-          <a href="#story" onClick={() => setMobileNav(false)}>
-            Our story
+          <a href="#collections" onClick={() => setMobileNav(false)}>
+            Collections
           </a>
-          <a href="#newsletter" onClick={() => setMobileNav(false)}>
-            Journal
+          <a href="#story" onClick={() => setMobileNav(false)}>
+            Our Story
           </a>
         </nav>
         <div className="header-actions">
@@ -312,38 +319,37 @@ export default function Store() {
 
       <section className="hero" id="top">
         <div className="hero-copy">
-          <p className="eyebrow">DROP 001 / LIMITED RELEASE</p>
+          <p className="eyebrow">FASIONIK / DROP 001</p>
           <h1>
-            FIND YOUR
+            NOT MADE TO
             <br />
-            <em>own frequency.</em>
+            <em>blend in.</em>
           </h1>
           <p className="hero-desc">
-            Heavyweight independent streetwear for the side quests, the late nights, and the people
-            who never quite fit one category.
+            Wear what feels like you. Contemporary editorial streetwear crafted for India and ready
+            for everywhere.
           </p>
           <div className="hero-ctas">
             <a className="button button-dark" href="#shop" onClick={() => setFilter('All')}>
-              Shop new drop <ArrowDownRight size={17} />
+              Shop the drop <ArrowDownRight size={17} />
             </a>
             <a
               className="button button-outline"
-              href="#shop"
-              onClick={() => setFilter('Hoodies')}
+              href="#collections"
             >
-              Explore collection <ArrowRight size={16} />
+              Explore collections <ArrowRight size={16} />
             </a>
           </div>
           <div className="hero-foot">
-            <span>01 / 08 — THE CURRENT ROTATION</span>
-            <span>DESIGNED IN INDIA · SHIPPED WORLDWIDE</span>
+            <span>01 / {String(live.length).padStart(2, '0')} — THE CURRENT ROTATION</span>
+            <span>INDIA FIRST · GLOBAL READY</span>
           </div>
         </div>
         <div className="hero-image">
           <div className="image-note">
-            NOT HERE TO FIT IN
+            NOT MADE TO BLEND IN.
             <br />
-            HERE TO FEEL RIGHT.
+            YOUR STYLE. YOUR RULES.
           </div>
         </div>
         <div className="hero-stamp">
@@ -355,15 +361,55 @@ export default function Store() {
 
       <section className="ticker">
         <div>
-          LESS NOISE ✳ MORE PERSONALITY ✳ WEAR WHAT FEELS LIKE YOU ✳ FREE SHIPPING OVER ₹2,499 ✳
-          LESS NOISE ✳ MORE PERSONALITY ✳
+          NOT MADE TO BLEND IN ✳ NEW DROP 001 LIVE ✳ FREE SHIPPING ABOVE ₹999 ✳ WEAR WHAT FEELS LIKE
+          YOU ✳ NOT MADE TO BLEND IN ✳
+        </div>
+      </section>
+
+      <section className="categories-section" id="collections">
+        <div className="cat-head">
+          <p className="eyebrow">04 / SHOP BY CATEGORY</p>
+          <h2>Explore the uniform.</h2>
+        </div>
+        <div className="cat-grid">
+          {[
+            {
+              title: 'Graphic Tees',
+              img: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900',
+            },
+            {
+              title: 'Hoodies',
+              img: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900',
+            },
+            {
+              title: 'Long sleeves',
+              img: 'https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=900',
+            },
+            {
+              title: 'Accessories',
+              img: 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=900',
+            },
+          ].map((cat) => (
+            <a
+              key={cat.title}
+              href="#shop"
+              className="cat-card"
+              onClick={() => setFilter(cat.title)}
+            >
+              <img src={cat.img} alt={cat.title} />
+              <div className="cat-label">
+                <span>{cat.title.toUpperCase()}</span>
+                <ArrowRight size={15} />
+              </div>
+            </a>
+          ))}
         </div>
       </section>
 
       <section className="shop-section" id="shop">
         <div className="section-top">
           <div>
-            <p className="eyebrow">THE CURRENT ROTATION</p>
+            <p className="eyebrow">05 / FEATURED PRODUCTS ({shown.length} PIECES)</p>
             <h2>
               Fresh off
               <br />
@@ -377,7 +423,7 @@ export default function Store() {
           </p>
         </div>
 
-        <div className="shop-tools">
+        <div className="shop-tools sticky-tools">
           <div className="filters">
             {categories.map((c) => (
               <button
@@ -389,14 +435,40 @@ export default function Store() {
               </button>
             ))}
           </div>
-          <label className="search">
-            <Search size={15} />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Find your thing"
-            />
-          </label>
+          <div className="tool-right">
+            <div className="size-filter-pills">
+              {['All', 'S', 'M', 'L', 'XL'].map((sz) => (
+                <button
+                  key={sz}
+                  type="button"
+                  className={sizeFilter === sz ? 'active' : ''}
+                  onClick={() => setSizeFilter(sz)}
+                >
+                  {sz === 'All' ? 'All sizes' : sz}
+                </button>
+              ))}
+            </div>
+            <select
+              aria-label="Sort products"
+              className="sort-select"
+              value={sortBy}
+              onChange={(e) =>
+                setSortBy(e.target.value as 'featured' | 'newest' | 'price-asc')
+              }
+            >
+              <option value="featured">Sort: Featured</option>
+              <option value="newest">Sort: Newest</option>
+              <option value="price-asc">Sort: Price low to high</option>
+            </select>
+            <label className="search">
+              <Search size={15} />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Find your thing"
+              />
+            </label>
+          </div>
         </div>
 
         <div className="product-grid">
@@ -481,25 +553,47 @@ export default function Store() {
       <section className="manifesto" id="story">
         <div className="manifesto-img"></div>
         <div className="manifesto-copy">
-          <p className="eyebrow">A NOTE FROM THE OTHER SIDE</p>
+          <p className="eyebrow">06 / BRAND MANIFESTO</p>
           <h2>
-            Not a trend.
+            YOUR STYLE.
             <br />
-            <em>Your thing.</em>
+            <em>Your rules.</em>
           </h2>
           <p>
-            We make room for all the versions of you. The anime-at-2am version. The
-            clean-fit-on-Friday version. The headphones-in, world-out version. No boxes, no dress
-            code.
+            We don&apos;t make clothes to help you fit in. We make pieces that let you show up as
+            yourself — heavyweight fabrics, expressive silhouettes, and zero dress code.
           </p>
           <a href="#shop" className="text-link">
-            Find your frequency <ArrowRight size={16} />
+            Shop the drop <ArrowRight size={16} />
           </a>
           <span className="scribble">
-            stay strange
+            not made
             <br />
-            stay soft.
+            to blend in.
           </span>
+        </div>
+      </section>
+
+      <section className="trust-strip">
+        <div>
+          <span className="eyebrow">01 · RELIABLE DELIVERY</span>
+          <b>Dispatches within 48h</b>
+          <p>Free shipping across India on orders above ₹999.</p>
+        </div>
+        <div>
+          <span className="eyebrow">02 · EASY RETURNS</span>
+          <b>7-day exchanges &amp; returns</b>
+          <p>Simple, transparent returns on unworn pieces.</p>
+        </div>
+        <div>
+          <span className="eyebrow">03 · SECURE CHECKOUT</span>
+          <b>UPI, Cards &amp; COD</b>
+          <p>Distraction-free checkout with full payable clarity.</p>
+        </div>
+        <div>
+          <span className="eyebrow">04 · CUSTOMER SUPPORT</span>
+          <b>support@fasionik.com</b>
+          <p>Real support from our studio team when you need it.</p>
         </div>
       </section>
 
@@ -528,7 +622,7 @@ export default function Store() {
           <a className="wordmark" href="#top">
             FASIONIK<i>®</i>
           </a>
-          <p>Independent streetwear. Bold by nature, crafted in small batches.</p>
+          <p>Independent streetwear. Not made to blend in.</p>
           <a className="social-pill" href="#top" aria-label="Instagram">
             <Instagram size={14} /> @fasionik.studio
           </a>
@@ -562,7 +656,9 @@ export default function Store() {
             Refund policy
           </button>
         </div>
-        <small className="footer-copy">© 2026 FASIONIK STUDIO. ALL RIGHTS RESERVED.</small>
+        <small className="footer-copy">
+          © {new Date().getFullYear()} FASIONIK STUDIO. ALL RIGHTS RESERVED.
+        </small>
       </footer>
 
       {selected && (
@@ -748,7 +844,7 @@ export default function Store() {
                 <h2>Fast dispatch. Easy returns.</h2>
                 <p className="auth-sub">
                   <strong>Shipping:</strong> Orders dispatch within 48 hours. Free shipping across
-                  India on orders over ₹2,499 (flat ₹149 below ₹2,499).
+                  India on orders over ₹999 (flat ₹149 below ₹999).
                 </p>
                 <p className="auth-sub">
                   <strong>7-Day Returns &amp; Exchanges:</strong> Unworn items with tags intact can
@@ -1069,9 +1165,9 @@ export default function Store() {
                     <span>{shippingFee === 0 ? 'Free' : money(shippingFee)}</span>
                   </div>
                   <small>
-                    {subtotal >= 2499
+                    {subtotal >= 999
                       ? 'You unlocked free shipping!'
-                      : `Add ${money(2499 - subtotal)} more for free shipping.`}
+                      : `Add ${money(999 - subtotal)} more for free shipping.`}
                   </small>
                   <button
                     className="button button-dark"

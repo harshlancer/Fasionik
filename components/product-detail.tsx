@@ -69,12 +69,24 @@ export default function ProductDetail({
     (a, b) => a + (allProducts.find((p) => p.id === b.id)?.price || product.price) * b.qty,
     0
   );
-  const shippingFee = subtotal === 0 || subtotal >= 2499 ? 0 : 149;
+  const shippingFee = subtotal === 0 || subtotal >= 999 ? 0 : 149;
+  const [pincode, setPincode] = useState('');
+  const [pincodeMsg, setPincodeMsg] = useState('');
+
+  const checkPincode = (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = pincode.replace(/\D/g, '');
+    if (clean.length !== 6) {
+      setPincodeMsg('Enter a valid 6-digit Indian PIN code.');
+      return;
+    }
+    setPincodeMsg(`Delivery available to ${clean} · Estimated arrival in 3–5 business days.`);
+  };
 
   return (
     <main>
       <div className="announcement">
-        A little different. A lot more you. <span>FREE SHIPPING OVER ₹2,499 · DROP 001 LIVE</span>
+        NEW DROP 001 IS HERE <span>· FREE SHIPPING ABOVE ₹999</span>
       </div>
       <header className="header sticky-header">
         <Link className="wordmark" href="/" aria-label="FASIONIK Home">
@@ -259,13 +271,34 @@ export default function ProductDetail({
             <div className="pdp-perks">
               <div>
                 <Truck size={15} />
-                <span>Dispatches within 48h · Free shipping over ₹2,499</span>
+                <span>Dispatches within 48h · Free shipping above ₹999</span>
               </div>
               <div>
                 <RotateCcw size={15} />
-                <span>7-day easy exchanges &amp; returns · Model is 5&apos;11&quot; wearing L</span>
+                <span>7-day easy exchanges &amp; returns · Unworn with tags intact</span>
               </div>
             </div>
+
+            <div className="pdp-specs">
+              <div><span>Fit</span><b>Oversized / Drop-shoulder</b></div>
+              <div><span>Material</span><b>Heavyweight 100% Combed Cotton · Cold wash</b></div>
+              <div><span>Model</span><b>5&apos;11&quot; (180 cm) wearing size L</b></div>
+            </div>
+
+            <form className="pincode-form" onSubmit={checkPincode}>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={pincode}
+                onChange={(e) => setPincode(e.target.value)}
+                placeholder="Enter 6-digit PIN code"
+              />
+              <button type="submit" className="button button-light">
+                Check delivery
+              </button>
+            </form>
+            {pincodeMsg && <p className="pincode-msg">{pincodeMsg}</p>}
           </div>
         </div>
 
@@ -388,6 +421,21 @@ export default function ProductDetail({
           </aside>
         </div>
       )}
+
+      <div className="mobile-sticky-bag">
+        <div>
+          <b>{product.name}</b>
+          <span>{money(product.price)}</span>
+        </div>
+        <button
+          type="button"
+          className="button button-dark"
+          disabled={product.stock <= 0}
+          onClick={addToBag}
+        >
+          {product.stock <= 0 ? 'Sold out' : `Add (${selectedSize})`}
+        </button>
+      </div>
 
       {toast && (
         <div className="toast">

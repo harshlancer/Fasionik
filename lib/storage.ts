@@ -222,7 +222,7 @@ export async function createOrder(input: {
 
   await saveProducts(products);
 
-  const shippingFee = subtotal >= 2499 ? 0 : 149;
+  const shippingFee = subtotal >= 999 ? 0 : 149;
   const order: Order = {
     id: `FK-${Date.now().toString(36).toUpperCase()}`,
     customerName: input.customerName.trim(),
