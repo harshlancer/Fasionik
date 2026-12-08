@@ -3,6 +3,7 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { starterProducts, type Product } from './products';
+import { getSupabaseAdmin } from './supabase';
 
 export type UserRole = 'customer' | 'admin';
 
@@ -22,6 +23,37 @@ export type PublicUser = {
   role: UserRole;
 };
 
+export type OrderItem = {
+  id: string;
+  name: string;
+  size: string;
+  color: string;
+  qty: number;
+  price: number;
+  image?: string;
+};
+
+export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered';
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'cod';
+
+export type Order = {
+  id: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  shippingAddress: string;
+  paymentMethod: string;
+  paymentStatus?: PaymentStatus;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  items: OrderItem[];
+  subtotal: number;
+  shippingFee: number;
+  total: number;
+  status: OrderStatus;
+  createdAt: string;
+};
+
 const SEED_DATA_DIR = path.join(process.cwd(), 'data');
 const DATA_DIR =
   process.env.NETLIFY || process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME
@@ -29,12 +61,80 @@ const DATA_DIR =
     : SEED_DATA_DIR;
 const PRODUCTS_FILE = path.join(DATA_DIR, 'products.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
+const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
+
+export const DEFAULT_ADMIN = {
+  id: 'default-admin-1',
+  name: 'Fasionik Admin',
+  email: (process.env.ADMIN_EMAIL || 'admin@fasionik.com').trim().toLowerCase(),
+  password: process.env.ADMIN_PASSWORD || 'admin123',
+  role: 'admin' as const,
+};
 
 async function ensureDataDir() {
   await fs.mkdir(DATA_DIR, { recursive: true });
 }
 
+function mapDbProduct(row: Record<string, unknown>): Product {
+  return {
+    id: String(row.id),
+    name: String(row.name),
+    slug: String(row.slug),
+    price: Number(row.price || 0),
+    compareAt: row.compare_at ? Number(row.compare_at) : undefined,
+    category: String(row.category || ''),
+    description: String(row.description || ''),
+    images: Array.isArray(row.images) ? (row.images as string[]) : [],
+    colors: Array.isArray(row.colors) ? (row.colors as string[]) : [],
+    sizes: Array.isArray(row.sizes) ? (row.sizes as string[]) : [],
+    tags: Array.isArray(row.tags) ? (row.tags as string[]) : [],
+    featured: Boolean(row.featured),
+    status: row.status === 'active' ? 'active' : 'draft',
+    sku: String(row.sku || ''),
+    provider: String(row.provider || 'Manual / TBD'),
+    providerUrl: String(row.provider_url || ''),
+    stock: Number(row.stock || 0),
+  };
+}
+
+function toDbProduct(p: Product) {
+  return {
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    price: Math.round(Number(p.price) || 0),
+    compare_at: p.compareAt ? Math.round(Number(p.compareAt)) : null,
+    category: p.category,
+    description: p.description,
+    images: p.images,
+    colors: p.colors,
+    sizes: p.sizes,
+    tags: p.tags,
+    featured: p.featured,
+    status: p.status,
+    sku: p.sku,
+    provider: p.provider,
+    provider_url: p.providerUrl,
+    stock: Math.max(0, Number.isFinite(Number(p.stock)) ? Number(p.stock) : 0),
+  };
+}
+
 export async function getProducts(): Promise<Product[]> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { data, error } = await sb
+      .from('products')
+      .select('*')
+      .order('created_at', { ascending: true });
+    if (!error && data) {
+      if (data.length === 0) {
+        await sb.from('products').upsert(starterProducts.map(toDbProduct));
+        return starterProducts;
+      }
+      return data.map((row) => mapDbProduct(row as Record<string, unknown>));
+    }
+  }
+
   await ensureDataDir();
   try {
     const raw = await fs.readFile(PRODUCTS_FILE, 'utf8');
@@ -54,11 +154,22 @@ export async function getProducts(): Promise<Product[]> {
 }
 
 export async function saveProducts(products: Product[]): Promise<Product[]> {
-  await ensureDataDir();
   const normalized = products.map((p) => ({
     ...p,
     stock: Math.max(0, Number.isFinite(Number(p.stock)) ? Number(p.stock) : 0),
   }));
+
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const ids = normalized.map((p) => p.id);
+    if (ids.length) {
+      await sb.from('products').upsert(normalized.map(toDbProduct));
+      await sb.from('products').delete().not('id', 'in', `(${ids.map((id) => `"${id}"`).join(',')})`);
+    }
+    return normalized;
+  }
+
+  await ensureDataDir();
   await fs.writeFile(PRODUCTS_FILE, JSON.stringify(normalized, null, 2), 'utf8');
   return normalized;
 }
@@ -89,26 +200,44 @@ function verifyPassword(password: string, storedHash: string): boolean {
   return crypto.timingSafeEqual(derived, keyBuf);
 }
 
-export const DEFAULT_ADMIN = {
-  id: 'default-admin-1',
-  name: 'Fasionik Admin',
-  email: 'admin@fasionik.com',
-  password: 'admin123',
-  role: 'admin' as const,
-};
-
 export async function createUser(input: {
   name: string;
   email: string;
   password: string;
   role: UserRole;
 }): Promise<PublicUser> {
-  const users = await getUsers();
   const email = input.email.trim().toLowerCase();
-  if (
-    (input.role === 'admin' && email === DEFAULT_ADMIN.email) ||
-    users.some((u) => u.email === email && u.role === input.role)
-  ) {
+  if (input.role === 'admin' && email === DEFAULT_ADMIN.email) {
+    throw new Error('An account with this email already exists.');
+  }
+
+  const passwordHash = hashPassword(input.password);
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { data: existing } = await sb
+      .from('users')
+      .select('id')
+      .eq('email', email)
+      .eq('role', input.role)
+      .maybeSingle();
+    if (existing) throw new Error('An account with this email already exists.');
+
+    const { data, error } = await sb
+      .from('users')
+      .insert({
+        name: input.name.trim(),
+        email,
+        role: input.role,
+        password_hash: passwordHash,
+      })
+      .select('id, name, email, role')
+      .single();
+    if (error || !data) throw new Error(error?.message || 'Signup failed.');
+    return data as PublicUser;
+  }
+
+  const users = await getUsers();
+  if (users.some((u) => u.email === email && u.role === input.role)) {
     throw new Error('An account with this email already exists.');
   }
   const user: StoredUser = {
@@ -116,7 +245,7 @@ export async function createUser(input: {
     name: input.name.trim(),
     email,
     role: input.role,
-    passwordHash: hashPassword(input.password),
+    passwordHash,
     createdAt: new Date().toISOString(),
   };
   users.push(user);
@@ -142,6 +271,25 @@ export async function verifyUser(
       role: DEFAULT_ADMIN.role,
     };
   }
+
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { data } = await sb
+      .from('users')
+      .select('id, name, email, role, password_hash')
+      .eq('email', normalizedEmail)
+      .eq('role', role)
+      .maybeSingle();
+    if (!data) return null;
+    if (!verifyPassword(password, String(data.password_hash))) return null;
+    return {
+      id: String(data.id),
+      name: String(data.name),
+      email: String(data.email),
+      role: data.role as UserRole,
+    };
+  }
+
   const users = await getUsers();
   const found = users.find((u) => u.email === normalizedEmail && u.role === role);
   if (!found) return null;
@@ -149,36 +297,44 @@ export async function verifyUser(
   return { id: found.id, name: found.name, email: found.email, role: found.role };
 }
 
-export type OrderItem = {
-  id: string;
-  name: string;
-  size: string;
-  color: string;
-  qty: number;
-  price: number;
-  image?: string;
-};
-
-export type OrderStatus = 'pending' | 'processing' | 'shipped' | 'delivered';
-
-export type Order = {
-  id: string;
-  customerName: string;
-  customerEmail: string;
-  customerPhone: string;
-  shippingAddress: string;
-  paymentMethod: string;
-  items: OrderItem[];
-  subtotal: number;
-  shippingFee: number;
-  total: number;
-  status: OrderStatus;
-  createdAt: string;
-};
-
-const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
-
 export async function getOrders(): Promise<Order[]> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { data, error } = await sb
+      .from('orders')
+      .select('*, order_items(*)')
+      .order('created_at', { ascending: false });
+    if (!error && data) {
+      return data.map((row) => ({
+        id: String(row.id),
+        customerName: String(row.customer_name),
+        customerEmail: String(row.customer_email),
+        customerPhone: String(row.customer_phone || ''),
+        shippingAddress: String(row.shipping_address),
+        paymentMethod: String(row.payment_method),
+        paymentStatus: (row.payment_status as PaymentStatus) || 'pending',
+        razorpayOrderId: row.razorpay_order_id ? String(row.razorpay_order_id) : undefined,
+        razorpayPaymentId: row.razorpay_payment_id ? String(row.razorpay_payment_id) : undefined,
+        subtotal: Number(row.subtotal),
+        shippingFee: Number(row.shipping_fee),
+        total: Number(row.total),
+        status: row.status as OrderStatus,
+        createdAt: String(row.created_at),
+        items: Array.isArray(row.order_items)
+          ? row.order_items.map((it: Record<string, unknown>) => ({
+              id: String(it.product_id),
+              name: String(it.name),
+              size: String(it.size),
+              color: String(it.color),
+              qty: Number(it.qty),
+              price: Number(it.price),
+              image: it.image ? String(it.image) : undefined,
+            }))
+          : [],
+      }));
+    }
+  }
+
   await ensureDataDir();
   try {
     const raw = await fs.readFile(ORDERS_FILE, 'utf8');
@@ -230,6 +386,7 @@ export async function createOrder(input: {
     customerPhone: input.customerPhone.trim(),
     shippingAddress: input.shippingAddress.trim(),
     paymentMethod: input.paymentMethod || 'UPI / Card',
+    paymentStatus: 'pending',
     items: resolvedItems,
     subtotal,
     shippingFee,
@@ -238,6 +395,36 @@ export async function createOrder(input: {
     createdAt: new Date().toISOString(),
   };
 
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    await sb.from('orders').insert({
+      id: order.id,
+      customer_name: order.customerName,
+      customer_email: order.customerEmail,
+      customer_phone: order.customerPhone,
+      shipping_address: order.shippingAddress,
+      payment_method: order.paymentMethod,
+      payment_status: order.paymentStatus,
+      subtotal: order.subtotal,
+      shipping_fee: order.shippingFee,
+      total: order.total,
+      status: order.status,
+    });
+    await sb.from('order_items').insert(
+      resolvedItems.map((it) => ({
+        order_id: order.id,
+        product_id: it.id,
+        name: it.name,
+        size: it.size,
+        color: it.color,
+        qty: it.qty,
+        price: it.price,
+        image: it.image || null,
+      }))
+    );
+    return order;
+  }
+
   const orders = await getOrders();
   orders.unshift(order);
   await fs.writeFile(ORDERS_FILE, JSON.stringify(orders, null, 2), 'utf8');
@@ -245,8 +432,47 @@ export async function createOrder(input: {
 }
 
 export async function updateOrderStatus(id: string, status: OrderStatus): Promise<Order[]> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    await sb.from('orders').update({ status }).eq('id', id);
+    return getOrders();
+  }
+
   const orders = await getOrders();
   const next = orders.map((o) => (o.id === id ? { ...o, status } : o));
   await fs.writeFile(ORDERS_FILE, JSON.stringify(next, null, 2), 'utf8');
   return next;
+}
+
+export async function markOrderPayment(
+  id: string,
+  paymentStatus: PaymentStatus,
+  razorpayOrderId?: string,
+  razorpayPaymentId?: string
+): Promise<void> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    await sb
+      .from('orders')
+      .update({
+        payment_status: paymentStatus,
+        ...(razorpayOrderId ? { razorpay_order_id: razorpayOrderId } : {}),
+        ...(razorpayPaymentId ? { razorpay_payment_id: razorpayPaymentId } : {}),
+      })
+      .eq('id', id);
+    return;
+  }
+
+  const orders = await getOrders();
+  const next = orders.map((o) =>
+    o.id === id
+      ? {
+          ...o,
+          paymentStatus,
+          ...(razorpayOrderId ? { razorpayOrderId } : {}),
+          ...(razorpayPaymentId ? { razorpayPaymentId } : {}),
+        }
+      : o
+  );
+  await fs.writeFile(ORDERS_FILE, JSON.stringify(next, null, 2), 'utf8');
 }

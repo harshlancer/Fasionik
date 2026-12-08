@@ -3,6 +3,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
 import { getSessionUser } from '@/lib/auth';
+import { getSupabaseAdmin } from '@/lib/supabase';
 
 const UPLOAD_DIR = path.join(process.cwd(), 'public', 'uploads');
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
@@ -20,10 +21,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'No image files provided.' }, { status: 400 });
     }
 
+    const sb = getSupabaseAdmin();
     const isServerless = Boolean(
       process.env.NETLIFY || process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME
     );
-    if (!isServerless) {
+    if (!sb && !isServerless) {
       await fs.mkdir(UPLOAD_DIR, { recursive: true });
     }
     const urls: string[] = [];
@@ -36,11 +38,21 @@ export async function POST(req: Request) {
         );
       }
       const buffer = Buffer.from(await file.arrayBuffer());
-      if (isServerless) {
+      const ext = path.extname(file.name) || `.${file.type.split('/')[1] || 'png'}`;
+      const filename = `${crypto.randomUUID()}${ext.replace(/[^a-zA-Z0-9.]/g, '')}`;
+
+      if (sb) {
+        const { error } = await sb.storage
+          .from('product-images')
+          .upload(filename, buffer, { contentType: file.type, upsert: false });
+        if (error) {
+          return NextResponse.json({ error: error.message }, { status: 500 });
+        }
+        const { data: pub } = sb.storage.from('product-images').getPublicUrl(filename);
+        urls.push(pub.publicUrl);
+      } else if (isServerless) {
         urls.push(`data:${file.type};base64,${buffer.toString('base64')}`);
       } else {
-        const ext = path.extname(file.name) || `.${file.type.split('/')[1] || 'png'}`;
-        const filename = `${crypto.randomUUID()}${ext.replace(/[^a-zA-Z0-9.]/g, '')}`;
         await fs.writeFile(path.join(UPLOAD_DIR, filename), buffer);
         urls.push(`/uploads/${filename}`);
       }

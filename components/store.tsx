@@ -195,12 +195,22 @@ export default function Store() {
     notify('Signed out');
   };
 
+  const loadRazorpayScript = () =>
+    new Promise<boolean>((resolve) => {
+      if ((window as unknown as { Razorpay?: unknown }).Razorpay) return resolve(true);
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
     setCoError('');
     setCoLoading(true);
     try {
-      const res = await fetch('/api/orders', {
+      const res = await fetch('/api/payments/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -217,13 +227,60 @@ export default function Store() {
         setCoError(data.error || 'Could not place order.');
         return;
       }
-      setConfirmedOrder(data.order);
-      updateCart([]);
-      const prodRes = await fetch('/api/products', { cache: 'no-store' });
-      if (prodRes.ok) {
-        const pd = await prodRes.json();
-        if (Array.isArray(pd.products)) setProducts(pd.products);
+
+      const finishOrder = async (order: PlacedOrder) => {
+        setConfirmedOrder(order);
+        updateCart([]);
+        const prodRes = await fetch('/api/products', { cache: 'no-store' });
+        if (prodRes.ok) {
+          const pd = await prodRes.json();
+          if (Array.isArray(pd.products)) setProducts(pd.products);
+        }
+      };
+
+      if (data.mode === 'razorpay') {
+        const loaded = await loadRazorpayScript();
+        const Rzp = (window as unknown as { Razorpay?: new (opts: Record<string, unknown>) => { open: () => void } }).Razorpay;
+        if (!loaded || !Rzp) {
+          setCoError('Unable to load Razorpay Checkout. Please try again.');
+          return;
+        }
+        const rzp = new Rzp({
+          key: data.keyId,
+          amount: data.amount,
+          currency: data.currency,
+          name: 'FASIONIK',
+          description: `Order ${data.order.id}`,
+          order_id: data.razorpayOrderId,
+          prefill: { name: coName, email: coEmail, contact: coPhone },
+          theme: { color: '#101010' },
+          handler: async (response: {
+            razorpay_order_id: string;
+            razorpay_payment_id: string;
+            razorpay_signature: string;
+          }) => {
+            const vRes = await fetch('/api/payments/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                orderId: data.order.id,
+                razorpayOrderId: response.razorpay_order_id,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpaySignature: response.razorpay_signature,
+              }),
+            });
+            if (!vRes.ok) {
+              setCoError('Payment verification failed. Contact support@fasionik.com.');
+              return;
+            }
+            await finishOrder(data.order);
+          },
+        });
+        rzp.open();
+        return;
       }
+
+      await finishOrder(data.order);
     } catch {
       setCoError('Network error. Please try again.');
     } finally {
