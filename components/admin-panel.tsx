@@ -1,0 +1,855 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { ArrowRight, Check, LogOut, Plus, Upload, X } from 'lucide-react';
+import type { Product } from '@/lib/products';
+
+type AdminUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
+
+const blankProduct: Product = {
+  id: '',
+  name: '',
+  slug: '',
+  price: 0,
+  category: 'Graphic tees',
+  description: '',
+  images: [],
+  colors: ['Black'],
+  sizes: ['S', 'M', 'L', 'XL'],
+  tags: [],
+  featured: false,
+  status: 'draft',
+  sku: '',
+  provider: 'Manual / TBD',
+  providerUrl: '',
+  stock: 10,
+};
+
+export default function AdminPanel() {
+  const [user, setUser] = useState<AdminUser | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [authName, setAuthName] = useState('');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
+
+  const [products, setProducts] = useState<Product[]>([]);
+  const [tab, setTab] = useState<'products' | 'settings'>('products');
+  const [editing, setEditing] = useState<Product | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [form, setForm] = useState<Product>(blankProduct);
+  const [imageUrlInput, setImageUrlInput] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [toast, setToast] = useState('');
+
+  const notify = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2200);
+  };
+
+  const loadProducts = async () => {
+    const res = await fetch('/api/products?all=1', { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      setProducts(data.products || []);
+    }
+  };
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/me', { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.user?.role === 'admin') {
+            setUser(data.user);
+            await loadProducts();
+          }
+        }
+      } finally {
+        setCheckingAuth(false);
+      }
+    })();
+  }, []);
+
+  const persistProducts = async (next: Product[], msg = 'Changes saved') => {
+    setProducts(next);
+    const res = await fetch('/api/products', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ products: next }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setProducts(data.products);
+      notify(msg);
+    } else {
+      notify('Failed to save changes');
+    }
+  };
+
+  const handleAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthLoading(true);
+    try {
+      const endpoint = authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
+      const payload =
+        authMode === 'signup'
+          ? { name: authName, email: authEmail, password: authPassword, role: 'admin' }
+          : { email: authEmail, password: authPassword, role: 'admin' };
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAuthError(data.error || 'Authentication failed.');
+        return;
+      }
+      setUser(data.user);
+      setAuthPassword('');
+      await loadProducts();
+    } catch {
+      setAuthError('Network error. Please try again.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    setUser(null);
+    setProducts([]);
+  };
+
+  const padSlots = (imgs: string[]) => {
+    const next = [...imgs];
+    while (next.length < 4) next.push('');
+    return next;
+  };
+
+  const startForm = (p?: Product) => {
+    if (p) {
+      setEditing(p);
+      setForm({
+        ...p,
+        images: padSlots(p.images),
+        colors: [...p.colors],
+        sizes: [...p.sizes],
+        tags: [...p.tags],
+      });
+    } else {
+      setEditing(null);
+      setForm({ ...blankProduct, id: crypto.randomUUID(), images: ['', '', '', ''] });
+    }
+    setImageUrlInput('');
+    setFormOpen(true);
+  };
+
+  const updateField = <K extends keyof Product>(key: K, val: Product[K]) => {
+    setForm((prev) => ({ ...prev, [key]: val }));
+  };
+
+  const uploadFiles = async (files: FileList): Promise<string[] | null> => {
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      Array.from(files).forEach((f) => fd.append('files', f));
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        notify(data.error || 'Upload failed');
+        return null;
+      }
+      return (data.urls || []) as string[];
+    } catch {
+      notify('Upload failed');
+      return null;
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || !files.length) return;
+    const urls = await uploadFiles(files);
+    e.target.value = '';
+    if (!urls) return;
+    const next = [...form.images];
+    let u = 0;
+    for (let i = 0; i < next.length && u < urls.length; i++) {
+      if (!next[i].trim()) {
+        next[i] = urls[u++];
+      }
+    }
+    while (u < urls.length) {
+      next.push(urls[u++]);
+    }
+    updateField('images', next);
+    notify(`${urls.length} image${urls.length === 1 ? '' : 's'} uploaded`);
+  };
+
+  const handleSlotUpload = async (idx: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || !files.length) return;
+    const urls = await uploadFiles(files);
+    e.target.value = '';
+    if (!urls || !urls[0]) return;
+    const next = [...form.images];
+    next[idx] = urls[0];
+    updateField('images', next);
+    notify(`Photo ${idx + 1} updated`);
+  };
+
+  const updateSlotUrl = (idx: number, val: string) => {
+    const next = [...form.images];
+    next[idx] = val;
+    updateField('images', next);
+  };
+
+  const addImageSlot = () => {
+    updateField('images', [...form.images, '']);
+  };
+
+  const addImageUrl = () => {
+    const trimmed = imageUrlInput.trim();
+    if (!trimmed) return;
+    const next = [...form.images];
+    const emptyIdx = next.findIndex((x) => !x.trim());
+    if (emptyIdx >= 0) next[emptyIdx] = trimmed;
+    else next.push(trimmed);
+    updateField('images', next);
+    setImageUrlInput('');
+  };
+
+  const removeImageAt = (idx: number) => {
+    if (form.images.length > 4) {
+      updateField(
+        'images',
+        form.images.filter((_, i) => i !== idx)
+      );
+    } else {
+      const next = [...form.images];
+      next[idx] = '';
+      updateField('images', next);
+    }
+  };
+
+  const makeMainImage = (idx: number) => {
+    if (idx === 0 || !form.images[idx]) return;
+    const next = [...form.images];
+    const [picked] = next.splice(idx, 1);
+    next.unshift(picked);
+    updateField('images', next);
+  };
+
+  const saveForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const slug =
+      form.slug.trim() ||
+      form.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+    const product: Product = {
+      ...form,
+      slug,
+      images: form.images.map((x) => x.trim()).filter(Boolean),
+      stock: Math.max(0, Number(form.stock) || 0),
+    };
+    const next = editing
+      ? products.map((x) => (x.id === product.id ? product : x))
+      : [product, ...products];
+    setFormOpen(false);
+    setEditing(null);
+    await persistProducts(next, editing ? 'Product updated' : 'Product added');
+  };
+
+  const removeProduct = async (id: string) => {
+    if (!confirm('Delete this product?')) return;
+    await persistProducts(
+      products.filter((p) => p.id !== id),
+      'Product deleted'
+    );
+  };
+
+  const updateStock = async (id: string, stock: number) => {
+    const clamped = Math.max(0, Math.floor(stock));
+    const next = products.map((p) => (p.id === id ? { ...p, stock: clamped } : p));
+    await persistProducts(next, 'Stock updated');
+  };
+
+  if (checkingAuth) {
+    return (
+      <main className="auth-page">
+        <div className="auth-card">
+          <p className="eyebrow">FASIONIK STUDIO / ADMIN</p>
+          <p className="auth-sub">Checking session...</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (!user) {
+    return (
+      <main className="auth-page">
+        <div className="auth-card">
+          <div className="auth-top">
+            <Link className="wordmark" href="/">
+              FASION<span>IK</span>
+              <i>®</i>
+            </Link>
+            <Link href="/" className="admin-link">
+              Back to store
+            </Link>
+          </div>
+
+          <p className="eyebrow">FASIONIK STUDIO / ADMIN ACCESS</p>
+          <h1>{authMode === 'login' ? 'Admin sign in.' : 'Create admin.'}</h1>
+          <p className="auth-sub">
+            {authMode === 'login'
+              ? 'Sign in to manage inventory, stock levels, and product images.'
+              : 'Register a new admin account for the Fasionik control room.'}
+          </p>
+
+          <div className="auth-switch">
+            <button
+              type="button"
+              className={authMode === 'login' ? 'active' : ''}
+              onClick={() => {
+                setAuthMode('login');
+                setAuthError('');
+              }}
+            >
+              Sign in
+            </button>
+            <button
+              type="button"
+              className={authMode === 'signup' ? 'active' : ''}
+              onClick={() => {
+                setAuthMode('signup');
+                setAuthError('');
+              }}
+            >
+              Sign up
+            </button>
+          </div>
+
+          <form className="auth-form" onSubmit={handleAuth}>
+            {authMode === 'signup' && (
+              <label>
+                Full name
+                <input
+                  required
+                  value={authName}
+                  onChange={(e) => setAuthName(e.target.value)}
+                  placeholder="Studio Manager"
+                />
+              </label>
+            )}
+            <label>
+              Admin email
+              <input
+                type="email"
+                required
+                value={authEmail}
+                onChange={(e) => setAuthEmail(e.target.value)}
+                placeholder="admin@fasionik.com"
+              />
+            </label>
+            <label>
+              Password
+              <input
+                type="password"
+                required
+                minLength={4}
+                value={authPassword}
+                onChange={(e) => setAuthPassword(e.target.value)}
+                placeholder="Min 4 characters"
+              />
+            </label>
+            {authError && <p className="auth-error">{authError}</p>}
+            <button className="button button-dark" type="submit" disabled={authLoading}>
+              {authLoading
+                ? 'Please wait...'
+                : authMode === 'login'
+                  ? 'Enter control room'
+                  : 'Create admin account'}
+              <ArrowRight size={16} />
+            </button>
+          </form>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main>
+      <header className="header">
+        <Link className="wordmark" href="/">
+          FASION<span>IK</span>
+          <i>®</i>
+        </Link>
+        <div className="header-actions">
+          <span className="admin-user-tag">Admin: {user.name}</span>
+          <Link href="/" className="admin-link">
+            View storefront
+          </Link>
+          <button className="admin-link" onClick={handleLogout}>
+            <LogOut size={13} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      <section className="admin">
+        <div className="admin-head">
+          <div>
+            <p className="eyebrow">FASIONIK STUDIO / CONTROL ROOM</p>
+            <h1>
+              Product <em>desk.</em>
+            </h1>
+            <p>Update stock, upload product images, and publish to the storefront.</p>
+          </div>
+          <Link className="button button-dark" href="/">
+            View storefront <ArrowRight size={16} />
+          </Link>
+        </div>
+
+        <div className="admin-tabs">
+          <button
+            className={tab === 'products' ? 'selected' : ''}
+            onClick={() => setTab('products')}
+          >
+            Products ({products.length})
+          </button>
+          <button
+            className={tab === 'settings' ? 'selected' : ''}
+            onClick={() => setTab('settings')}
+          >
+            POD &amp; workflow
+          </button>
+        </div>
+
+        {tab === 'products' ? (
+          <>
+            <div className="admin-toolbar">
+              <div>
+                <h2>Inventory &amp; catalogue</h2>
+                <p>Adjust stock inline or edit product photos and details.</p>
+              </div>
+              <button className="button button-dark" onClick={() => startForm()}>
+                <Plus size={16} /> Add product
+              </button>
+            </div>
+
+            {formOpen && (
+              <form className="product-form" onSubmit={saveForm}>
+                <div className="form-head">
+                  <h3>{editing ? 'Edit product' : 'New product'}</h3>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => {
+                      setFormOpen(false);
+                      setEditing(null);
+                    }}
+                  >
+                    <X />
+                  </button>
+                </div>
+
+                <div className="form-grid">
+                  <label>
+                    Product name
+                    <input
+                      required
+                      value={form.name}
+                      onChange={(e) => updateField('name', e.target.value)}
+                      placeholder="e.g. Afterglow Tee"
+                    />
+                  </label>
+                  <label>
+                    Slug
+                    <input
+                      value={form.slug}
+                      onChange={(e) => updateField('slug', e.target.value)}
+                      placeholder="auto-generated if blank"
+                    />
+                  </label>
+                  <label>
+                    Price (USD)
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      required
+                      value={form.price}
+                      onChange={(e) => updateField('price', Number(e.target.value))}
+                    />
+                  </label>
+                  <label>
+                    Stock quantity
+                    <input
+                      type="number"
+                      min="0"
+                      step="1"
+                      required
+                      value={form.stock}
+                      onChange={(e) => updateField('stock', Number(e.target.value))}
+                    />
+                  </label>
+                  <label>
+                    Compare-at price
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.compareAt || ''}
+                      onChange={(e) =>
+                        updateField(
+                          'compareAt',
+                          e.target.value ? Number(e.target.value) : undefined
+                        )
+                      }
+                    />
+                  </label>
+                  <label>
+                    Category
+                    <input
+                      value={form.category}
+                      onChange={(e) => updateField('category', e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    SKU
+                    <input
+                      value={form.sku}
+                      onChange={(e) => updateField('sku', e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Status
+                    <select
+                      value={form.status}
+                      onChange={(e) =>
+                        updateField('status', e.target.value as 'active' | 'draft')
+                      }
+                    >
+                      <option value="draft">Draft</option>
+                      <option value="active">Published</option>
+                    </select>
+                  </label>
+                  <label className="wide">
+                    Description
+                    <textarea
+                      rows={3}
+                      value={form.description}
+                      onChange={(e) => updateField('description', e.target.value)}
+                    />
+                  </label>
+
+                  <div className="wide image-manager">
+                    <div className="image-manager-head">
+                      <div>
+                        <span className="field-label">
+                          Product gallery ({form.images.filter((x) => x.trim()).length} /{' '}
+                          {form.images.length} photos)
+                        </span>
+                        <small>
+                          Upload 4 or more product photos (main, alternate, detail, lifestyle).
+                        </small>
+                      </div>
+                      <div className="image-head-btns">
+                        <label className="upload-btn">
+                          <Upload size={14} />
+                          {uploading ? 'Uploading...' : 'Bulk upload multiple'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            hidden
+                            disabled={uploading}
+                            onChange={handleFileUpload}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          className="button button-light add-slot-btn"
+                          onClick={addImageSlot}
+                        >
+                          <Plus size={14} /> Add more photos
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="image-slots-grid">
+                      {form.images.map((src, idx) => {
+                        const slotLabels = [
+                          '01 · Main photo',
+                          '02 · Back / Alt',
+                          '03 · Detail shot',
+                          '04 · Lifestyle / Fit',
+                        ];
+                        const label = slotLabels[idx] || `0${idx + 1} · Extra photo`;
+                        return (
+                          <div className="image-slot-card" key={idx}>
+                            <div className="slot-head">
+                              <span>{label}</span>
+                              <div className="slot-head-actions">
+                                {idx > 0 && src.trim() && (
+                                  <button
+                                    type="button"
+                                    className="slot-link"
+                                    onClick={() => makeMainImage(idx)}
+                                  >
+                                    Make main
+                                  </button>
+                                )}
+                                {(src.trim() || form.images.length > 4) && (
+                                  <button
+                                    type="button"
+                                    className="slot-remove"
+                                    aria-label="Remove image"
+                                    onClick={() => removeImageAt(idx)}
+                                  >
+                                    <X size={12} />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            {src.trim() ? (
+                              <div className="slot-preview">
+                                <img src={src} alt={label} />
+                                <label className="slot-replace">
+                                  Replace
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    hidden
+                                    disabled={uploading}
+                                    onChange={(e) => handleSlotUpload(idx, e)}
+                                  />
+                                </label>
+                              </div>
+                            ) : (
+                              <label className="slot-dropzone">
+                                <Upload size={18} />
+                                <span>{uploading ? 'Uploading...' : 'Upload photo'}</span>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  hidden
+                                  disabled={uploading}
+                                  onChange={(e) => handleSlotUpload(idx, e)}
+                                />
+                              </label>
+                            )}
+
+                            <input
+                              type="url"
+                              className="slot-url-input"
+                              value={src}
+                              onChange={(e) => updateSlotUrl(idx, e.target.value)}
+                              placeholder="Or paste image URL..."
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <label>
+                    Colors <small>Comma separated</small>
+                    <input
+                      value={form.colors.join(', ')}
+                      onChange={(e) =>
+                        updateField(
+                          'colors',
+                          e.target.value
+                            .split(',')
+                            .map((x) => x.trim())
+                            .filter(Boolean)
+                        )
+                      }
+                    />
+                  </label>
+                  <label>
+                    Sizes <small>Comma separated</small>
+                    <input
+                      value={form.sizes.join(', ')}
+                      onChange={(e) =>
+                        updateField(
+                          'sizes',
+                          e.target.value
+                            .split(',')
+                            .map((x) => x.trim())
+                            .filter(Boolean)
+                        )
+                      }
+                    />
+                  </label>
+                  <label>
+                    Tags <small>Comma separated</small>
+                    <input
+                      value={form.tags.join(', ')}
+                      onChange={(e) =>
+                        updateField(
+                          'tags',
+                          e.target.value
+                            .split(',')
+                            .map((x) => x.trim())
+                            .filter(Boolean)
+                        )
+                      }
+                    />
+                  </label>
+                  <label>
+                    POD provider
+                    <input
+                      value={form.provider}
+                      onChange={(e) => updateField('provider', e.target.value)}
+                    />
+                  </label>
+                  <label className="wide">
+                    POD product URL
+                    <input
+                      value={form.providerUrl}
+                      onChange={(e) => updateField('providerUrl', e.target.value)}
+                      placeholder="https://..."
+                    />
+                  </label>
+                  <label className="check-label">
+                    <input
+                      type="checkbox"
+                      checked={form.featured}
+                      onChange={(e) => updateField('featured', e.target.checked)}
+                    />
+                    Featured on storefront
+                  </label>
+                </div>
+
+                <div className="form-actions">
+                  <button
+                    type="button"
+                    className="button button-light"
+                    onClick={() => {
+                      setFormOpen(false);
+                      setEditing(null);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button className="button button-dark" type="submit">
+                    Save product <Check size={16} />
+                  </button>
+                </div>
+              </form>
+            )}
+
+            <div className="admin-list">
+              {products.map((p) => (
+                <div className="admin-row" key={p.id}>
+                  <img src={p.images[0] || ''} alt="" />
+                  <div className="admin-product">
+                    <b>{p.name}</b>
+                    <small>
+                      {p.sku || 'No SKU'} · {p.category} · {p.images.length} photo
+                      {p.images.length === 1 ? '' : 's'}
+                    </small>
+                  </div>
+                  <div className="stock-control" title="Update stock">
+                    <span>Stock</span>
+                    <button
+                      type="button"
+                      onClick={() => updateStock(p.id, p.stock - 1)}
+                      aria-label="Decrease stock"
+                    >
+                      -
+                    </button>
+                    <input
+                      type="number"
+                      min="0"
+                      value={p.stock}
+                      onChange={(e) => updateStock(p.id, Number(e.target.value))}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => updateStock(p.id, p.stock + 1)}
+                      aria-label="Increase stock"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <strong>${p.price}</strong>
+                  <span className={p.status === 'active' ? 'status live' : 'status'}>
+                    {p.status}
+                  </span>
+                  <button onClick={() => startForm(p)}>Edit</button>
+                  <button className="delete" onClick={() => removeProduct(p.id)}>
+                    Delete
+                  </button>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="workflow">
+            <h2>Print-on-demand, without the lock-in.</h2>
+            <p>
+              This store is provider-agnostic. Upload product photos directly or paste hosted
+              mockup URLs from whichever POD supplier you choose.
+            </p>
+            <div className="workflow-steps">
+              <div>
+                <span>01</span>
+                <h3>Choose a fulfiller</h3>
+                <p>
+                  Compare product blanks, print quality, shipping destinations and base costs before
+                  committing.
+                </p>
+              </div>
+              <div>
+                <span>02</span>
+                <h3>Create your design</h3>
+                <p>
+                  Upload artwork to the POD dashboard and generate mockups for each garment color
+                  and angle.
+                </p>
+              </div>
+              <div>
+                <span>03</span>
+                <h3>Add it here</h3>
+                <p>
+                  Upload product images, set stock levels, retail price, sizes, and publish to the
+                  storefront.
+                </p>
+              </div>
+              <div>
+                <span>04</span>
+                <h3>Connect checkout + orders</h3>
+                <p>
+                  Before launch, connect payments, shipping/tax rules and order forwarding or
+                  provider API automation.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {toast && (
+        <div className="toast">
+          <Check size={16} />
+          {toast}
+        </div>
+      )}
+    </main>
+  );
+}
