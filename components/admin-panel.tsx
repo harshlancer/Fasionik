@@ -20,7 +20,7 @@ const blankProduct: Product = {
   sizes: ['S', 'M', 'L', 'XL'],
   tags: [],
   featured: false,
-  status: 'draft',
+  status: 'active',
   sku: '',
   provider: 'Manual / TBD',
   providerUrl: '',
@@ -822,9 +822,23 @@ export default function AdminPanel({
                     </button>
                   </div>
                   <strong>₹{p.price.toLocaleString('en-IN')}</strong>
-                  <span className={p.status === 'active' ? 'status live' : 'status'}>
-                    {p.status}
-                  </span>
+                  <button
+                    type="button"
+                    className={p.status === 'active' ? 'status live' : 'status'}
+                    title="Click to toggle Published / Draft"
+                    onClick={() =>
+                      persistProducts(
+                        products.map((x) =>
+                          x.id === p.id
+                            ? { ...x, status: x.status === 'active' ? 'draft' : 'active' }
+                            : x
+                        ),
+                        p.status === 'active' ? 'Moved to Draft' : 'Published to storefront'
+                      )
+                    }
+                  >
+                    {p.status === 'active' ? 'Published' : 'Draft (click to publish)'}
+                  </button>
                   <button onClick={() => startForm(p)}>Edit</button>
                   <button className="delete" onClick={() => removeProduct(p.id)}>
                     Delete
