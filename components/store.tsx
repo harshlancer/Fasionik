@@ -114,6 +114,8 @@ export default function Store() {
   const [sizeFilter, setSizeFilter] = useState('All');
   const [sortBy, setSortBy] = useState<'featured' | 'newest' | 'price-asc'>('featured');
   const [search, setSearch] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [drawer, setDrawer] = useState(false);
   const [infoModal, setInfoModal] = useState<'size' | 'returns' | 'privacy' | 'terms' | null>(null);
@@ -227,12 +229,32 @@ export default function Store() {
     return false;
   };
 
+  const matchesSearch = (p: Product, query: string) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    const haystack = `${p.name} ${p.category} ${p.description} ${p.sku} ${p.colors.join(' ')} ${p.tags.join(' ')}`.toLowerCase();
+    return haystack.includes(q);
+  };
+
+  const searchMatches = useMemo(() => {
+    if (!search.trim()) return [];
+    return live.filter((p) => matchesSearch(p, search));
+  }, [live, search]);
+
+  const jumpToSearchResults = () => {
+    setFilter('All');
+    setSizeFilter('All');
+    setSearchFocused(false);
+    setMobileSearchOpen(false);
+    document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
   const shown = useMemo(() => {
     const filtered = live.filter(
       (p) =>
         matchesCategory(p, filter) &&
         (sizeFilter === 'All' || p.sizes.includes(sizeFilter)) &&
-        `${p.name} ${p.category} ${p.tags.join(' ')}`.toLowerCase().includes(search.toLowerCase())
+        matchesSearch(p, search)
     );
     if (sortBy === 'price-asc') return [...filtered].sort((a, b) => a.price - b.price);
     if (sortBy === 'newest') return [...filtered].reverse();
@@ -510,19 +532,86 @@ export default function Store() {
         </div>
 
         <div className="nb-header-right">
-          <label className="nb-search-bar">
-            <Search size={16} color="#666875" />
-            <input
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                if (e.target.value.trim()) {
-                  document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' });
-                }
+          <div className="nb-search-wrap">
+            <form
+              className="nb-search-bar"
+              onSubmit={(e) => {
+                e.preventDefault();
+                jumpToSearchResults();
               }}
-              placeholder='Try searching "Hoodies"'
-            />
-          </label>
+            >
+              <Search size={16} color="#666875" />
+              <input
+                value={search}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setSearchFocused(true);
+                }}
+                placeholder='Try searching "Hoodies"'
+                aria-label="Search products"
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="nb-search-clear"
+                  aria-label="Clear search"
+                  onClick={() => setSearch('')}
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </form>
+            {searchFocused && search.trim() && (
+              <div className="nb-search-dropdown">
+                {searchMatches.length > 0 ? (
+                  <>
+                    {searchMatches.slice(0, 5).map((p) => (
+                      <Link
+                        key={p.id}
+                        href={`/product/${p.slug}`}
+                        className="nb-search-item"
+                        onClick={() => setSearchFocused(false)}
+                      >
+                        {isVideoUrl(p.images[0] || '') ? (
+                          <video src={p.images[0]} muted playsInline />
+                        ) : (
+                          <img src={p.images[0] || ''} alt={p.name} />
+                        )}
+                        <div className="nb-search-item-info">
+                          <b>{p.name}</b>
+                          <span>
+                            {money(p.price)} · {p.category}
+                          </span>
+                        </div>
+                      </Link>
+                    ))}
+                    <button
+                      type="button"
+                      className="nb-search-all"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={jumpToSearchResults}
+                    >
+                      View all {searchMatches.length} result{searchMatches.length === 1 ? '' : 's'} in Shop →
+                    </button>
+                  </>
+                ) : (
+                  <div className="nb-search-empty">
+                    No products found for &ldquo;{search.trim()}&rdquo;
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className="mobile-only"
+            aria-label="Toggle search"
+            onClick={() => setMobileSearchOpen((v) => !v)}
+          >
+            <Search size={20} />
+          </button>
           {user ? (
             <button className="admin-link" onClick={handleLogout} title="Click to sign out">
               {user.name} (Sign out)
@@ -545,6 +634,37 @@ export default function Store() {
           </button>
         </div>
       </header>
+
+      {mobileSearchOpen && (
+        <div className="nb-mobile-search">
+          <form
+            className="nb-search-bar"
+            onSubmit={(e) => {
+              e.preventDefault();
+              jumpToSearchResults();
+            }}
+          >
+            <Search size={16} color="#666875" />
+            <input
+              autoFocus
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder='Search hoodies, tees, oversized...'
+              aria-label="Search products"
+            />
+            {search && (
+              <button
+                type="button"
+                className="nb-search-clear"
+                aria-label="Clear search"
+                onClick={() => setSearch('')}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </form>
+        </div>
+      )}
 
       {/* 03 Primary Hero Carousel */}
       <section className="nb-hero">
@@ -862,8 +982,22 @@ export default function Store() {
         <div className="nb-section-head">
           <div>
             <h2>ALL PRODUCTS ({shown.length})</h2>
-            <p>Explore the full Fasionik Drop 001 catalog</p>
+            <p>
+              {search.trim()
+                ? `Showing results for "${search.trim()}"`
+                : 'Explore the full Fasionik Drop 001 catalog'}
+            </p>
           </div>
+          {search.trim() && (
+            <button
+              type="button"
+              className="nb-view-all"
+              style={{ border: 0, background: 'none', padding: 0 }}
+              onClick={() => setSearch('')}
+            >
+              Clear search
+            </button>
+          )}
         </div>
 
         <div className="nb-filter-bar">
@@ -907,9 +1041,22 @@ export default function Store() {
 
         <div className="nb-grid">{shown.map((p, idx) => renderProductCard(p, idx, true))}</div>
         {!shown.length && (
-          <p style={{ textAlign: 'center', padding: 40, color: '#666875' }}>
-            No pieces match this filter. Try selecting &ldquo;All&rdquo;.
-          </p>
+          <div style={{ textAlign: 'center', padding: 40, color: '#666875' }}>
+            <p style={{ margin: '0 0 14px' }}>
+              No pieces match {search.trim() ? `"${search.trim()}"` : 'this filter'}.
+            </p>
+            <button
+              type="button"
+              className="nb-btn-navy"
+              onClick={() => {
+                setFilter('All');
+                setSizeFilter('All');
+                setSearch('');
+              }}
+            >
+              Reset filters &amp; search
+            </button>
+          </div>
         )}
       </section>
 

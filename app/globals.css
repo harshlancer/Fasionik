@@ -132,6 +132,9 @@ button { cursor: pointer; }
   align-items: center;
   gap: 18px;
 }
+.nb-search-wrap {
+  position: relative;
+}
 .nb-search-bar {
   display: flex;
   align-items: center;
@@ -156,6 +159,88 @@ button { cursor: pointer; }
   width: 100%;
   font-size: 13px;
   color: #121212;
+}
+.nb-search-clear {
+  border: 0;
+  background: none;
+  padding: 2px;
+  color: var(--muted);
+  display: grid;
+  place-content: center;
+}
+.nb-search-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(380px, 88vw);
+  background: #FFFFFF;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 18px 40px rgba(18, 18, 18, 0.14);
+  z-index: 45;
+  overflow: hidden;
+  animation: navDrop 0.2s var(--ease-out) both;
+}
+.nb-search-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  transition: background 0.16s;
+}
+.nb-search-item:hover { background: #F7F8FA; }
+.nb-search-item img, .nb-search-item video {
+  width: 44px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #F4F2EF;
+  flex-shrink: 0;
+}
+.nb-search-item-info {
+  flex: 1;
+  min-width: 0;
+}
+.nb-search-item-info b {
+  display: block;
+  font-size: 13px;
+  color: var(--indigo);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nb-search-item-info span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #121212;
+}
+.nb-search-all {
+  width: 100%;
+  border: 0;
+  background: #F4F5F8;
+  color: var(--navy);
+  padding: 11px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.nb-search-empty {
+  padding: 18px 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.nb-mobile-search {
+  display: none;
+  padding: 10px 4%;
+  background: #FFFFFF;
+  border-bottom: 1px solid var(--line);
+  animation: navDrop 0.2s var(--ease-out) both;
+}
+.nb-mobile-search .nb-search-bar {
+  width: 100%;
+  display: flex;
 }
 .nb-icon-action {
   position: relative;
@@ -1117,7 +1202,8 @@ button { cursor: pointer; }
   .nb-header { height: 64px; padding: 0 4%; gap: 10px; }
   .nb-nav.open { top: 64px; }
   .brand-logo { height: 36px; }
-  .nb-search-bar { display: none; }
+  .nb-search-wrap { display: none; }
+  .nb-mobile-search { display: block; }
   .nb-hero-slide { grid-template-columns: 1fr; min-height: 0; }
   .nb-hero-copy { padding: 32px 6%; }
   .nb-hero-media { min-height: 280px; }
