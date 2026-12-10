@@ -330,29 +330,36 @@ export default function Store() {
 
   return (
     <main className={adStrip.enabled ? 'has-side-ad' : ''}>
-      {adStrip.enabled && (
-        <aside className={`side-ad-strip theme-${adStrip.theme}`} aria-label="Promotional sidebar">
-          <a href={adStrip.link || '#shop'} className="side-ad-track">
-            {[0, 1].map((dup) => (
-              <div className="side-ad-group" key={dup} aria-hidden={dup === 1}>
-                {Array.from({ length: 6 }).map((_, idx) => (
-                  <div className="side-ad-item" key={idx}>
-                    {adStrip.mode === 'text' ? (
-                      <span className="side-ad-text">{adStrip.text}</span>
-                    ) : (
-                      <img
-                        src={adStrip.image || '/fasionik-logo.png'}
-                        alt={adStrip.text || 'FASIONIK'}
-                        className="side-ad-img"
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-            ))}
-          </a>
-        </aside>
-      )}
+      {adStrip.enabled &&
+        (['left', 'right'] as const).map((side) => (
+          <aside
+            key={side}
+            className={`side-ad-strip side-${side} theme-${adStrip.theme}`}
+            aria-label={`Promotional ${side} sidebar`}
+          >
+            <a
+              href={adStrip.link || '#shop'}
+              className={side === 'left' ? 'side-ad-track reverse' : 'side-ad-track'}
+            >
+              {[0, 1].map((dup) => (
+                <div className="side-ad-group" key={dup} aria-hidden={dup === 1}>
+                  {Array.from({ length: 6 }).map((_, idx) => (
+                    <div className="side-ad-item" key={idx}>
+                      {adStrip.mode !== 'text' && (
+                        <img
+                          src={adStrip.image || '/fasionik-logo.png'}
+                          alt=""
+                          className="side-ad-img"
+                        />
+                      )}
+                      <span className="side-ad-text">{adStrip.text || 'FASIONIK®'}</span>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </a>
+          </aside>
+        ))}
       <div className="announcement">
         NEW DROP 001 IS HERE <span>· FREE SHIPPING ABOVE ₹999</span>
       </div>

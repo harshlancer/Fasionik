@@ -228,17 +228,20 @@
 .admin-row video{width:48px;height:58px;object-fit:cover;background:#ddd}
 @media(max-width:600px){.brand-logo{height:42px}.footer-logo{height:48px}}
 
-/* Vertical moving sidebar ad strip */
-.has-side-ad{padding-right:52px}
-.side-ad-strip{position:fixed;top:0;right:0;bottom:0;width:52px;z-index:40;overflow:hidden;border-left:1px solid var(--line);display:flex;flex-direction:column}
+/* Slim dual-side vertical moving ad strips */
+.has-side-ad{padding-left:28px;padding-right:28px}
+.side-ad-strip{position:fixed;top:0;bottom:0;width:28px;z-index:40;overflow:hidden;display:flex;flex-direction:column}
+.side-ad-strip.side-left{left:0;border-right:1px solid var(--line)}
+.side-ad-strip.side-right{right:0;border-left:1px solid var(--line)}
 .side-ad-strip.theme-bone{background:var(--paper);color:#101010}
-.side-ad-strip.theme-black{background:#101010;color:#fff;border-left-color:#262626}
-.side-ad-strip.theme-lime{background:var(--acid);color:#101010;border-left-color:#101010}
-.side-ad-track{display:flex;flex-direction:column;animation:verticalMarquee 18s linear infinite;will-change:transform}
+.side-ad-strip.theme-black{background:#101010;color:#fff;border-color:#262626}
+.side-ad-strip.theme-lime{background:var(--acid);color:#101010;border-color:#101010}
+.side-ad-track{display:flex;flex-direction:column;animation:verticalMarquee 22s linear infinite;will-change:transform}
+.side-ad-track.reverse{animation-direction:reverse}
 .side-ad-track:hover{animation-play-state:paused}
-.side-ad-group{display:flex;flex-direction:column;align-items:center;gap:28px;padding:14px 0}
-.side-ad-item{display:flex;align-items:center;justify-content:center;width:100%;padding:0 6px}
-.side-ad-img{width:34px;height:auto;max-height:46px;object-fit:contain;display:block}
-.side-ad-text{writing-mode:vertical-rl;transform:rotate(180deg);font:600 10px 'DM Mono';letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.side-ad-group{display:flex;flex-direction:column;align-items:center;gap:22px;padding:11px 0}
+.side-ad-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%}
+.side-ad-img{width:16px;height:16px;object-fit:contain;display:block}
+.side-ad-text{writing-mode:vertical-rl;transform:rotate(180deg);font:600 9px 'DM Mono';letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
 @keyframes verticalMarquee{from{transform:translateY(0)}to{transform:translateY(-50%)}}
-@media(max-width:600px){.has-side-ad{padding-right:36px}.side-ad-strip{width:36px}.side-ad-img{width:24px}.side-ad-text{font-size:8px}}
+@media(max-width:600px){.has-side-ad{padding-left:22px;padding-right:22px}.side-ad-strip{width:22px}.side-ad-img{width:13px;height:13px}.side-ad-text{font-size:7.5px}}
