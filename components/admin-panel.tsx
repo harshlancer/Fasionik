@@ -48,8 +48,6 @@ export default function AdminPanel({
   initialAdStrip?: AdStripConfig;
 }) {
   const [user, setUser] = useState<AdminUser | null>(initialUser);
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
-  const [authName, setAuthName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authError, setAuthError] = useState('');
@@ -172,15 +170,10 @@ export default function AdminPanel({
     setAuthError('');
     setAuthLoading(true);
     try {
-      const endpoint = authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
-      const payload =
-        authMode === 'signup'
-          ? { name: authName, email: authEmail, password: authPassword, role: 'admin' }
-          : { email: authEmail, password: authPassword, role: 'admin' };
-      const res = await fetch(endpoint, {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ email: authEmail, password: authPassword, role: 'admin' }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -376,48 +369,12 @@ export default function AdminPanel({
           </div>
 
           <p className="eyebrow">FASIONIK STUDIO / ADMIN ACCESS</p>
-          <h1>{authMode === 'login' ? 'Admin sign in.' : 'Create admin.'}</h1>
+          <h1>Admin sign in.</h1>
           <p className="auth-sub">
-            {authMode === 'login'
-              ? 'Sign in to manage inventory, stock levels, and product images.'
-              : 'Register a new admin account for the Fasionik control room.'}
+            Sign in with an authorized admin account to manage inventory, orders, and media.
           </p>
 
-          <div className="auth-switch">
-            <button
-              type="button"
-              className={authMode === 'login' ? 'active' : ''}
-              onClick={() => {
-                setAuthMode('login');
-                setAuthError('');
-              }}
-            >
-              Sign in
-            </button>
-            <button
-              type="button"
-              className={authMode === 'signup' ? 'active' : ''}
-              onClick={() => {
-                setAuthMode('signup');
-                setAuthError('');
-              }}
-            >
-              Sign up
-            </button>
-          </div>
-
           <form className="auth-form" onSubmit={handleAuth}>
-            {authMode === 'signup' && (
-              <label>
-                Full name
-                <input
-                  required
-                  value={authName}
-                  onChange={(e) => setAuthName(e.target.value)}
-                  placeholder="Studio Manager"
-                />
-              </label>
-            )}
             <label>
               Admin email
               <input
@@ -441,11 +398,7 @@ export default function AdminPanel({
             </label>
             {authError && <p className="auth-error">{authError}</p>}
             <button className="button button-dark" type="submit" disabled={authLoading}>
-              {authLoading
-                ? 'Please wait...'
-                : authMode === 'login'
-                  ? 'Enter control room'
-                  : 'Create admin account'}
+              {authLoading ? 'Please wait...' : 'Enter control room'}
               <ArrowRight size={16} />
             </button>
           </form>

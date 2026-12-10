@@ -53,6 +53,7 @@ export type Order = {
   paymentStatus?: PaymentStatus;
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
+  idempotencyKey?: string;
   items: OrderItem[];
   subtotal: number;
   shippingFee: number;
@@ -69,14 +70,36 @@ const DATA_DIR =
 const PRODUCTS_FILE = path.join(DATA_DIR, 'products.json');
 const USERS_FILE = path.join(DATA_DIR, 'users.json');
 const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');
+const PAYMENTS_FILE = path.join(DATA_DIR, 'payments.json');
 
-export const DEFAULT_ADMIN = {
-  id: 'default-admin-1',
-  name: 'Fasionik Admin',
-  email: (process.env.ADMIN_EMAIL || 'admin@fasionik.com').trim().toLowerCase(),
-  password: process.env.ADMIN_PASSWORD || 'admin123',
-  role: 'admin' as const,
-};
+let inventoryLock: Promise<void> = Promise.resolve();
+function withInventoryLock<T>(fn: () => Promise<T>): Promise<T> {
+  const next = inventoryLock.then(fn, fn);
+  inventoryLock = next.then(
+    () => undefined,
+    () => undefined
+  );
+  return next;
+}
+
+export function getBootstrapAdmin(): {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  role: 'admin';
+} | null {
+  const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  if (!email || !password) return null;
+  return {
+    id: 'default-admin-1',
+    name: 'Fasionik Admin',
+    email,
+    password,
+    role: 'admin',
+  };
+}
 
 async function ensureDataDir() {
   await fs.mkdir(DATA_DIR, { recursive: true });
@@ -177,8 +200,17 @@ export async function saveProducts(products: Product[]): Promise<Product[]> {
   if (sb) {
     const ids = normalized.map((p) => p.id);
     if (ids.length) {
-      await sb.from('products').upsert(normalized.map(toDbProduct));
-      await sb.from('products').delete().not('id', 'in', `(${ids.map((id) => `"${id}"`).join(',')})`);
+      const { error: upsertError } = await sb.from('products').upsert(normalized.map(toDbProduct));
+      if (upsertError) {
+        throw new Error(`Failed to save products: ${upsertError.message}`);
+      }
+      const { error: deleteError } = await sb
+        .from('products')
+        .delete()
+        .not('id', 'in', `(${ids.map((id) => `"${id}"`).join(',')})`);
+      if (deleteError) {
+        throw new Error(`Failed to prune removed products: ${deleteError.message}`);
+      }
     }
     return normalized;
   }
@@ -221,7 +253,8 @@ export async function createUser(input: {
   role: UserRole;
 }): Promise<PublicUser> {
   const email = input.email.trim().toLowerCase();
-  if (input.role === 'admin' && email === DEFAULT_ADMIN.email) {
+  const bootstrapAdmin = getBootstrapAdmin();
+  if (input.role === 'admin' && bootstrapAdmin && email === bootstrapAdmin.email) {
     throw new Error('An account with this email already exists.');
   }
 
@@ -273,17 +306,18 @@ export async function verifyUser(
   role: UserRole
 ): Promise<PublicUser | null> {
   const normalizedEmail = email.trim().toLowerCase();
-  if (
-    role === 'admin' &&
-    normalizedEmail === DEFAULT_ADMIN.email &&
-    password === DEFAULT_ADMIN.password
-  ) {
-    return {
-      id: DEFAULT_ADMIN.id,
-      name: DEFAULT_ADMIN.name,
-      email: DEFAULT_ADMIN.email,
-      role: DEFAULT_ADMIN.role,
-    };
+  const bootstrapAdmin = getBootstrapAdmin();
+  if (role === 'admin' && bootstrapAdmin && normalizedEmail === bootstrapAdmin.email) {
+    const a = Buffer.from(password, 'utf8');
+    const b = Buffer.from(bootstrapAdmin.password, 'utf8');
+    if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+      return {
+        id: bootstrapAdmin.id,
+        name: bootstrapAdmin.name,
+        email: bootstrapAdmin.email,
+        role: bootstrapAdmin.role,
+      };
+    }
   }
 
   const sb = getSupabaseAdmin();
@@ -329,6 +363,7 @@ export async function getOrders(): Promise<Order[]> {
         paymentStatus: (row.payment_status as PaymentStatus) || 'pending',
         razorpayOrderId: row.razorpay_order_id ? String(row.razorpay_order_id) : undefined,
         razorpayPaymentId: row.razorpay_payment_id ? String(row.razorpay_payment_id) : undefined,
+        idempotencyKey: row.idempotency_key ? String(row.idempotency_key) : undefined,
         subtotal: Number(row.subtotal),
         shippingFee: Number(row.shipping_fee),
         total: Number(row.total),
@@ -359,48 +394,66 @@ export async function getOrders(): Promise<Order[]> {
   }
 }
 
+export async function getOrderById(id: string): Promise<Order | null> {
+  const orders = await getOrders();
+  return orders.find((o) => o.id === id) || null;
+}
+
 export async function createOrder(input: {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
   shippingAddress: string;
   paymentMethod: string;
+  idempotencyKey?: string;
   items: { id: string; size: string; color: string; qty: number }[];
 }): Promise<Order> {
+  const idempotencyKey = input.idempotencyKey?.trim() || undefined;
+  if (idempotencyKey) {
+    const existingOrders = await getOrders();
+    const dup = existingOrders.find((o) => o.idempotencyKey === idempotencyKey);
+    if (dup) return dup;
+  }
+
   const products = await getProducts();
   const resolvedItems: OrderItem[] = [];
   let subtotal = 0;
 
   for (const item of input.items) {
+    const qty = Number(item.qty);
+    if (!Number.isInteger(qty) || qty < 1 || qty > 20) {
+      throw new Error('Invalid item quantity (must be between 1 and 20).');
+    }
     const prod = products.find((p) => p.id === item.id && p.status === 'active');
     if (!prod) throw new Error('One or more items are no longer available.');
-    if (prod.stock < item.qty) {
+    if (!Number.isFinite(prod.price) || prod.price <= 0) {
+      throw new Error(`Invalid price configured for ${prod.name}.`);
+    }
+    if (prod.stock < qty) {
       throw new Error(`Insufficient stock for ${prod.name} (${prod.stock} left).`);
     }
-    prod.stock = Math.max(0, prod.stock - item.qty);
-    subtotal += prod.price * item.qty;
+    subtotal += Math.round(prod.price) * qty;
     resolvedItems.push({
       id: prod.id,
       name: prod.name,
-      size: item.size,
-      color: item.color || prod.colors[0] || 'Default',
-      qty: item.qty,
-      price: prod.price,
+      size: String(item.size || prod.sizes[0] || 'One size'),
+      color: String(item.color || prod.colors[0] || 'Default'),
+      qty,
+      price: Math.round(prod.price),
       image: prod.images[0] || '',
     });
   }
 
-  await saveProducts(products);
-
   const shippingFee = subtotal >= 999 ? 0 : 149;
   const order: Order = {
-    id: `FK-${Date.now().toString(36).toUpperCase()}`,
+    id: `FK-${Date.now().toString(36).toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
     customerName: input.customerName.trim(),
     customerEmail: input.customerEmail.trim().toLowerCase(),
     customerPhone: input.customerPhone.trim(),
     shippingAddress: input.shippingAddress.trim(),
     paymentMethod: input.paymentMethod || 'UPI / Card',
     paymentStatus: 'pending',
+    idempotencyKey,
     items: resolvedItems,
     subtotal,
     shippingFee,
@@ -411,7 +464,7 @@ export async function createOrder(input: {
 
   const sb = getSupabaseAdmin();
   if (sb) {
-    await sb.from('orders').insert({
+    const { error: orderError } = await sb.from('orders').insert({
       id: order.id,
       customer_name: order.customerName,
       customer_email: order.customerEmail,
@@ -419,12 +472,16 @@ export async function createOrder(input: {
       shipping_address: order.shippingAddress,
       payment_method: order.paymentMethod,
       payment_status: order.paymentStatus,
+      ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
       subtotal: order.subtotal,
       shipping_fee: order.shippingFee,
       total: order.total,
       status: order.status,
     });
-    await sb.from('order_items').insert(
+    if (orderError) {
+      throw new Error(`Failed to create order: ${orderError.message}`);
+    }
+    const { error: itemsError } = await sb.from('order_items').insert(
       resolvedItems.map((it) => ({
         order_id: order.id,
         product_id: it.id,
@@ -436,6 +493,10 @@ export async function createOrder(input: {
         image: it.image || null,
       }))
     );
+    if (itemsError) {
+      await sb.from('orders').delete().eq('id', order.id);
+      throw new Error(`Failed to save order items: ${itemsError.message}`);
+    }
     return order;
   }
 
@@ -445,10 +506,58 @@ export async function createOrder(input: {
   return order;
 }
 
+export async function commitOrderInventory(orderId: string): Promise<void> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { error: rpcError } = await sb.rpc('commit_order_inventory', { p_order_id: orderId });
+    if (!rpcError) return;
+    // Fallback if migration RPC is not yet deployed: conditional atomic-per-row update
+    const order = await getOrderById(orderId);
+    if (!order) throw new Error('Order not found.');
+    const products = await getProducts();
+    for (const item of order.items) {
+      const prod = products.find((p) => p.id === item.id);
+      if (!prod || prod.stock < item.qty) {
+        throw new Error(`Insufficient stock for ${item.name}.`);
+      }
+      const { data: updated, error: updErr } = await sb
+        .from('products')
+        .update({ stock: prod.stock - item.qty })
+        .eq('id', item.id)
+        .gte('stock', item.qty)
+        .select('id');
+      if (updErr || !updated?.length) {
+        throw new Error(`Concurrent stock conflict for ${item.name}.`);
+      }
+    }
+    return;
+  }
+
+  await withInventoryLock(async () => {
+    const order = await getOrderById(orderId);
+    if (!order) throw new Error('Order not found.');
+    const products = await getProducts();
+    for (const item of order.items) {
+      const prod = products.find((p) => p.id === item.id);
+      if (!prod || prod.stock < item.qty) {
+        throw new Error(`Insufficient stock for ${item.name}.`);
+      }
+    }
+    const nextProducts = products.map((p) => {
+      const totalQty = order.items
+        .filter((it) => it.id === p.id)
+        .reduce((sum, it) => sum + it.qty, 0);
+      return totalQty > 0 ? { ...p, stock: Math.max(0, p.stock - totalQty) } : p;
+    });
+    await saveProducts(nextProducts);
+  });
+}
+
 export async function updateOrderStatus(id: string, status: OrderStatus): Promise<Order[]> {
   const sb = getSupabaseAdmin();
   if (sb) {
-    await sb.from('orders').update({ status }).eq('id', id);
+    const { error } = await sb.from('orders').update({ status }).eq('id', id);
+    if (error) throw new Error(`Failed to update order status: ${error.message}`);
     return getOrders();
   }
 
@@ -466,7 +575,7 @@ export async function markOrderPayment(
 ): Promise<void> {
   const sb = getSupabaseAdmin();
   if (sb) {
-    await sb
+    const { error } = await sb
       .from('orders')
       .update({
         payment_status: paymentStatus,
@@ -474,6 +583,7 @@ export async function markOrderPayment(
         ...(razorpayPaymentId ? { razorpay_payment_id: razorpayPaymentId } : {}),
       })
       .eq('id', id);
+    if (error) throw new Error(`Failed to update order payment: ${error.message}`);
     return;
   }
 
@@ -489,6 +599,116 @@ export async function markOrderPayment(
       : o
   );
   await fs.writeFile(ORDERS_FILE, JSON.stringify(next, null, 2), 'utf8');
+}
+
+async function recordPaymentAttempt(entry: {
+  orderId: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  eventId?: string;
+  amountPaise: number;
+  currency: string;
+  status: PaymentStatus;
+}): Promise<{ duplicateEvent: boolean }> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    if (entry.eventId) {
+      const { data: existing } = await sb
+        .from('payments')
+        .select('id')
+        .eq('razorpay_event_id', entry.eventId)
+        .maybeSingle();
+      if (existing) return { duplicateEvent: true };
+    }
+    await sb.from('payments').insert({
+      order_id: entry.orderId,
+      razorpay_order_id: entry.razorpayOrderId || null,
+      razorpay_payment_id: entry.razorpayPaymentId || null,
+      razorpay_event_id: entry.eventId || null,
+      amount_paise: entry.amountPaise,
+      currency: entry.currency,
+      status: entry.status,
+    });
+    return { duplicateEvent: false };
+  }
+
+  await ensureDataDir();
+  let list: Array<typeof entry & { createdAt: string }> = [];
+  try {
+    list = JSON.parse(await fs.readFile(PAYMENTS_FILE, 'utf8'));
+  } catch {
+    list = [];
+  }
+  if (entry.eventId && list.some((p) => p.eventId === entry.eventId)) {
+    return { duplicateEvent: true };
+  }
+  list.unshift({ ...entry, createdAt: new Date().toISOString() });
+  await fs.writeFile(PAYMENTS_FILE, JSON.stringify(list, null, 2), 'utf8');
+  return { duplicateEvent: false };
+}
+
+export async function confirmOrderPayment(params: {
+  orderId: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  amountInPaise?: number;
+  currency?: string;
+  eventId?: string;
+}): Promise<{ alreadyPaid: boolean; order: Order }> {
+  const order = await getOrderById(params.orderId);
+  if (!order) throw new Error('Order not found.');
+
+  if (params.currency && params.currency.toUpperCase() !== 'INR') {
+    throw new Error('Invalid payment currency.');
+  }
+  if (
+    typeof params.amountInPaise === 'number' &&
+    Math.round(params.amountInPaise) !== order.total * 100
+  ) {
+    throw new Error('Payment amount mismatch.');
+  }
+  if (order.paymentStatus === 'paid') {
+    return { alreadyPaid: true, order };
+  }
+
+  const { duplicateEvent } = await recordPaymentAttempt({
+    orderId: order.id,
+    razorpayOrderId: params.razorpayOrderId,
+    razorpayPaymentId: params.razorpayPaymentId,
+    eventId: params.eventId,
+    amountPaise: order.total * 100,
+    currency: 'INR',
+    status: 'paid',
+  });
+  if (duplicateEvent) {
+    return { alreadyPaid: true, order };
+  }
+
+  await commitOrderInventory(order.id);
+  await markOrderPayment(order.id, 'paid', params.razorpayOrderId, params.razorpayPaymentId);
+  return { alreadyPaid: false, order: { ...order, paymentStatus: 'paid' } };
+}
+
+export async function recordFailedPayment(params: {
+  orderId: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  eventId?: string;
+  amountInPaise?: number;
+}): Promise<void> {
+  const order = await getOrderById(params.orderId);
+  if (!order || order.paymentStatus === 'paid') return;
+
+  await recordPaymentAttempt({
+    orderId: order.id,
+    razorpayOrderId: params.razorpayOrderId,
+    razorpayPaymentId: params.razorpayPaymentId,
+    eventId: params.eventId,
+    amountPaise: params.amountInPaise ?? order.total * 100,
+    currency: 'INR',
+    status: 'failed',
+  });
+  await markOrderPayment(order.id, 'failed', params.razorpayOrderId, params.razorpayPaymentId);
 }
 
 const CATEGORIES_FILE = path.join(DATA_DIR, 'categories.json');

@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "npx --yes tsx --test tests/phase1-security.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

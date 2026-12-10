@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { verifyRazorpayWebhookSignature } from '@/lib/razorpay';
-import { markOrderPayment } from '@/lib/storage';
+import { confirmOrderPayment, recordFailedPayment } from '@/lib/storage';
 
 export async function POST(req: Request) {
   try {
@@ -11,17 +11,32 @@ export async function POST(req: Request) {
     }
 
     const event = JSON.parse(rawBody);
+    const eventId = req.headers.get('x-razorpay-event-id') || (event.id ? String(event.id) : undefined);
     const payment = event?.payload?.payment?.entity;
     const receiptOrderId = payment?.notes?.orderId || event?.payload?.order?.entity?.receipt;
 
     if (event.event === 'payment.captured' && receiptOrderId) {
-      await markOrderPayment(receiptOrderId, 'paid', payment?.order_id, payment?.id);
+      await confirmOrderPayment({
+        orderId: String(receiptOrderId),
+        razorpayOrderId: String(payment?.order_id || ''),
+        razorpayPaymentId: String(payment?.id || ''),
+        amountInPaise: typeof payment?.amount === 'number' ? payment.amount : undefined,
+        currency: payment?.currency ? String(payment.currency) : 'INR',
+        eventId,
+      });
     } else if (event.event === 'payment.failed' && receiptOrderId) {
-      await markOrderPayment(receiptOrderId, 'failed', payment?.order_id, payment?.id);
+      await recordFailedPayment({
+        orderId: String(receiptOrderId),
+        razorpayOrderId: payment?.order_id ? String(payment.order_id) : undefined,
+        razorpayPaymentId: payment?.id ? String(payment.id) : undefined,
+        amountInPaise: typeof payment?.amount === 'number' ? payment.amount : undefined,
+        eventId,
+      });
     }
 
     return NextResponse.json({ received: true });
-  } catch {
-    return NextResponse.json({ error: 'Webhook processing error.' }, { status: 500 });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Webhook processing error.';
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }

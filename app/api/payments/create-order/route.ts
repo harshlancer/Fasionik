@@ -1,20 +1,23 @@
 import { NextResponse } from 'next/server';
-import { createOrder, markOrderPayment } from '@/lib/storage';
+import { commitOrderInventory, createOrder, markOrderPayment } from '@/lib/storage';
 import { createRazorpayOrder, isRazorpayConfigured } from '@/lib/razorpay';
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
     const customerName = String(body.customerName || '').trim();
-    const customerEmail = String(body.customerEmail || '').trim();
+    const customerEmail = String(body.customerEmail || '').trim().toLowerCase();
     const customerPhone = String(body.customerPhone || '').trim();
     const shippingAddress = String(body.shippingAddress || '').trim();
     const paymentMethod = String(body.paymentMethod || 'UPI / Card');
+    const idempotencyKey =
+      req.headers.get('x-idempotency-key') ||
+      (body.idempotencyKey ? String(body.idempotencyKey) : undefined);
     const items = Array.isArray(body.items) ? body.items : [];
 
-    if (!customerName || !customerEmail || !shippingAddress || !items.length) {
+    if (!customerName || !customerEmail || !customerEmail.includes('@') || !shippingAddress || !items.length) {
       return NextResponse.json(
-        { error: 'Please fill in your name, email, shipping address, and at least one item.' },
+        { error: 'Please fill in your name, valid email, shipping address, and at least one item.' },
         { status: 400 }
       );
     }
@@ -25,14 +28,28 @@ export async function POST(req: Request) {
       customerPhone,
       shippingAddress,
       paymentMethod,
+      idempotencyKey,
       items,
     });
 
-    if (paymentMethod === 'Cash on Delivery' || !isRazorpayConfigured()) {
-      await markOrderPayment(
-        order.id,
-        paymentMethod === 'Cash on Delivery' ? 'cod' : 'pending'
+    if (paymentMethod === 'Cash on Delivery') {
+      if (order.paymentStatus !== 'cod') {
+        await commitOrderInventory(order.id);
+        await markOrderPayment(order.id, 'cod');
+      }
+      return NextResponse.json(
+        { mode: 'direct', order: { ...order, paymentStatus: 'cod' } },
+        { status: 201 }
       );
+    }
+
+    if (!isRazorpayConfigured()) {
+      if (process.env.NODE_ENV === 'production') {
+        return NextResponse.json(
+          { error: 'Online payment gateway is not configured. Please choose Cash on Delivery.' },
+          { status: 503 }
+        );
+      }
       return NextResponse.json({ mode: 'direct', order }, { status: 201 });
     }
 

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { verifyRazorpaySignature } from '@/lib/razorpay';
-import { markOrderPayment } from '@/lib/storage';
+import { confirmOrderPayment, recordFailedPayment } from '@/lib/storage';
 
 export async function POST(req: Request) {
   try {
@@ -21,13 +21,20 @@ export async function POST(req: Request) {
     });
 
     if (!valid) {
-      await markOrderPayment(orderId, 'failed', razorpayOrderId, razorpayPaymentId);
+      await recordFailedPayment({ orderId, razorpayOrderId, razorpayPaymentId });
       return NextResponse.json({ error: 'Invalid payment signature.' }, { status: 400 });
     }
 
-    await markOrderPayment(orderId, 'paid', razorpayOrderId, razorpayPaymentId);
-    return NextResponse.json({ ok: true, orderId });
-  } catch {
-    return NextResponse.json({ error: 'Payment verification failed.' }, { status: 500 });
+    const { alreadyPaid } = await confirmOrderPayment({
+      orderId,
+      razorpayOrderId,
+      razorpayPaymentId,
+      currency: 'INR',
+    });
+
+    return NextResponse.json({ ok: true, orderId, alreadyPaid });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Payment verification failed.';
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }

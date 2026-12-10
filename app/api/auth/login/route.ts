@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { verifyUser, type UserRole } from '@/lib/storage';
-import { SESSION_COOKIE, signSession } from '@/lib/auth';
+import { getSessionCookieOptions, SESSION_COOKIE, signSession } from '@/lib/auth';
 
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const email = String(body.email || '').trim();
+    const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
     const role: UserRole = body.role === 'admin' ? 'admin' : 'customer';
 
@@ -19,12 +19,7 @@ export async function POST(req: Request) {
     }
 
     const res = NextResponse.json({ user });
-    res.cookies.set(SESSION_COOKIE, signSession(user), {
-      httpOnly: true,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    res.cookies.set(SESSION_COOKIE, signSession(user), getSessionCookieOptions());
     return res;
   } catch {
     return NextResponse.json({ error: 'Login failed.' }, { status: 500 });

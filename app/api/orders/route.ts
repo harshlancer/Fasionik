@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
-import { createOrder, getOrders, updateOrderStatus, type OrderStatus } from '@/lib/storage';
+import { getOrders, updateOrderStatus, type OrderStatus } from '@/lib/storage';
 
 export async function GET() {
   const user = await getSessionUser();
@@ -11,36 +11,13 @@ export async function GET() {
   return NextResponse.json({ orders });
 }
 
-export async function POST(req: Request) {
-  try {
-    const body = await req.json();
-    const customerName = String(body.customerName || '').trim();
-    const customerEmail = String(body.customerEmail || '').trim();
-    const customerPhone = String(body.customerPhone || '').trim();
-    const shippingAddress = String(body.shippingAddress || '').trim();
-    const paymentMethod = String(body.paymentMethod || 'UPI / Card');
-    const items = Array.isArray(body.items) ? body.items : [];
-
-    if (!customerName || !customerEmail || !shippingAddress || !items.length) {
-      return NextResponse.json(
-        { error: 'Please fill in your name, email, shipping address, and at least one item.' },
-        { status: 400 }
-      );
-    }
-
-    const order = await createOrder({
-      customerName,
-      customerEmail,
-      customerPhone,
-      shippingAddress,
-      paymentMethod,
-      items,
-    });
-    return NextResponse.json({ order }, { status: 201 });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Checkout failed.';
-    return NextResponse.json({ error: message }, { status: 400 });
-  }
+// Security (SEC-03): Direct unauthenticated order creation is disabled.
+// All checkouts must go through /api/payments/create-order.
+export async function POST() {
+  return NextResponse.json(
+    { error: 'Direct order creation is disabled. Use /api/payments/create-order.' },
+    { status: 405 }
+  );
 }
 
 export async function PATCH(req: Request) {

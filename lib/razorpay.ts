@@ -25,6 +25,7 @@ export async function createRazorpayOrder(params: {
       amount: Math.round(params.amountInRupees * 100), // paise
       currency: 'INR',
       receipt: params.receipt,
+      notes: { orderId: params.receipt },
     }),
   });
 
