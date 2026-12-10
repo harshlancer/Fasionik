@@ -15,8 +15,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import type { Product } from '@/lib/products';
-import { starterProducts } from '@/lib/products';
+import { isVideoUrl, starterProducts, type Product } from '@/lib/products';
 import { money, readCart, writeCart, type CartLine } from '@/lib/cart';
 
 type CustomerUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
@@ -533,13 +532,36 @@ export default function Store() {
             <article className="product-card" key={p.id}>
               <div className="product-image-wrap">
                 <Link href={`/product/${p.slug}`} className="product-image">
-                  <img className="primary-img" src={p.images[0] || ''} alt={p.name} />
-                  {p.images[1] && (
-                    <img className="secondary-img" src={p.images[1]} alt={`${p.name} alternate`} />
+                  {isVideoUrl(p.images[0] || '') ? (
+                    <video
+                      className="primary-img"
+                      src={p.images[0]}
+                      autoPlay
+                      muted
+                      loop
+                      playsInline
+                    />
+                  ) : (
+                    <img className="primary-img" src={p.images[0] || ''} alt={p.name} />
                   )}
+                  {p.images[1] &&
+                    (isVideoUrl(p.images[1]) ? (
+                      <video
+                        className="secondary-img"
+                        src={p.images[1]}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                      />
+                    ) : (
+                      <img className="secondary-img" src={p.images[1]} alt={`${p.name} alternate`} />
+                    ))}
                   <span className="product-index">0{i + 1}</span>
                   {p.images.length > 1 && (
-                    <span className="photo-count">{p.images.length} PHOTOS</span>
+                    <span className="photo-count">
+                      {p.images.some(isVideoUrl) ? `${p.images.length} MEDIA · VIDEO` : `${p.images.length} PHOTOS`}
+                    </span>
                   )}
                   {p.stock <= 0 ? (
                     <span className="pill sold-out">SOLD OUT</span>
@@ -676,8 +698,8 @@ export default function Store() {
 
       <footer className="footer-4col">
         <div className="footer-brand">
-          <a className="wordmark" href="#top">
-            FASIONIK<i>®</i>
+          <a className="wordmark" href="#top" aria-label="FASIONIK Home">
+            <img src="/fasionik-logo.png" alt="FASIONIK" className="brand-logo footer-logo" />
           </a>
           <p>Independent streetwear. Not made to blend in.</p>
           <a className="social-pill" href="#top" aria-label="Instagram">
@@ -726,10 +748,20 @@ export default function Store() {
             </button>
             <div className="quick-gallery">
               <div className="quick-main">
-                <img
-                  src={selected.images[activeImage] || selected.images[0] || ''}
-                  alt={selected.name}
-                />
+                {isVideoUrl(selected.images[activeImage] || selected.images[0] || '') ? (
+                  <video
+                    src={selected.images[activeImage] || selected.images[0] || ''}
+                    controls
+                    autoPlay
+                    loop
+                    playsInline
+                  />
+                ) : (
+                  <img
+                    src={selected.images[activeImage] || selected.images[0] || ''}
+                    alt={selected.name}
+                  />
+                )}
                 {selected.images.length > 1 && (
                   <>
                     <button
@@ -769,7 +801,7 @@ export default function Store() {
                       className={idx === activeImage ? 'active' : ''}
                       onClick={() => setActiveImage(idx)}
                     >
-                      <img src={img} alt="" />
+                      {isVideoUrl(img) ? <video src={img} muted playsInline /> : <img src={img} alt="" />}
                     </button>
                   ))}
                 </div>

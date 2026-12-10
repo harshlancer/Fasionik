@@ -14,7 +14,7 @@ import {
   X,
   ZoomIn,
 } from 'lucide-react';
-import type { Product } from '@/lib/products';
+import { isVideoUrl, type Product } from '@/lib/products';
 import { money, readCart, writeCart, type CartLine } from '@/lib/cart';
 
 export default function ProductDetail({
@@ -117,19 +117,31 @@ export default function ProductDetail({
         <div className="pdp-grid">
           <div className="pdp-gallery">
             <div className={zoomed ? 'pdp-main zoomed' : 'pdp-main'}>
-              <img
-                src={product.images[activeImage] || product.images[0] || ''}
-                alt={product.name}
-                onClick={() => setZoomed((z) => !z)}
-              />
-              <button
-                type="button"
-                className="zoom-btn"
-                aria-label="Toggle zoom"
-                onClick={() => setZoomed((z) => !z)}
-              >
-                <ZoomIn size={16} />
-              </button>
+              {isVideoUrl(product.images[activeImage] || product.images[0] || '') ? (
+                <video
+                  src={product.images[activeImage] || product.images[0] || ''}
+                  controls
+                  autoPlay
+                  loop
+                  playsInline
+                />
+              ) : (
+                <>
+                  <img
+                    src={product.images[activeImage] || product.images[0] || ''}
+                    alt={product.name}
+                    onClick={() => setZoomed((z) => !z)}
+                  />
+                  <button
+                    type="button"
+                    className="zoom-btn"
+                    aria-label="Toggle zoom"
+                    onClick={() => setZoomed((z) => !z)}
+                  >
+                    <ZoomIn size={16} />
+                  </button>
+                </>
+              )}
               {product.images.length > 1 && (
                 <>
                   <button
@@ -164,7 +176,11 @@ export default function ProductDetail({
                     className={idx === activeImage ? 'active' : ''}
                     onClick={() => setActiveImage(idx)}
                   >
-                    <img src={img} alt={`${product.name} view ${idx + 1}`} />
+                    {isVideoUrl(img) ? (
+                      <video src={img} muted playsInline />
+                    ) : (
+                      <img src={img} alt={`${product.name} view ${idx + 1}`} />
+                    )}
                   </button>
                 ))}
               </div>
@@ -310,10 +326,17 @@ export default function ProductDetail({
               {related.map((p, i) => (
                 <article className="product-card" key={p.id}>
                   <Link href={`/product/${p.slug}`} className="product-image">
-                    <img className="primary-img" src={p.images[0] || ''} alt={p.name} />
-                    {p.images[1] && (
-                      <img className="secondary-img" src={p.images[1]} alt={`${p.name} alt`} />
+                    {isVideoUrl(p.images[0] || '') ? (
+                      <video className="primary-img" src={p.images[0]} autoPlay muted loop playsInline />
+                    ) : (
+                      <img className="primary-img" src={p.images[0] || ''} alt={p.name} />
                     )}
+                    {p.images[1] &&
+                      (isVideoUrl(p.images[1]) ? (
+                        <video className="secondary-img" src={p.images[1]} autoPlay muted loop playsInline />
+                      ) : (
+                        <img className="secondary-img" src={p.images[1]} alt={`${p.name} alt`} />
+                      ))}
                     <span className="product-index">0{i + 1}</span>
                     <span className="quick-add">
                       View piece <ArrowRight size={14} />

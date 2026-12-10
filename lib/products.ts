@@ -18,6 +18,11 @@ export type Product = {
   stock: number;
 };
 
+export function isVideoUrl(url: string): boolean {
+  if (!url) return false;
+  return /^data:video\//i.test(url) || /\.(mp4|webm|mov|m4v|ogg)(\?|#|$)/i.test(url);
+}
+
 export const starterProducts: Product[] = [
   {
     id: 'p1',

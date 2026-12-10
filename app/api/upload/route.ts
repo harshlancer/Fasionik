@@ -6,7 +6,17 @@ import { getSessionUser } from '@/lib/auth';
 import { getSupabaseAdmin } from '@/lib/supabase';
 
 const UPLOAD_DIR = path.join(process.cwd(), 'public', 'uploads');
-const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
+const ALLOWED_TYPES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/gif',
+  'image/avif',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'video/ogg',
+]);
 
 export async function POST(req: Request) {
   const user = await getSessionUser();

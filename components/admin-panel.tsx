@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, LogOut, Plus, Upload, X } from 'lucide-react';
-import type { Product } from '@/lib/products';
+import { isVideoUrl, type Product } from '@/lib/products';
 import type { Order, OrderStatus } from '@/lib/storage';
 
 type AdminUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
@@ -596,16 +596,16 @@ export default function AdminPanel({
                           {form.images.length} photos)
                         </span>
                         <small>
-                          Upload 4 or more product photos (main, alternate, detail, lifestyle).
+                          Upload 4 or more product photos or videos (MP4/WebM) — main, alternate, detail, lifestyle.
                         </small>
                       </div>
                       <div className="image-head-btns">
                         <label className="upload-btn">
                           <Upload size={14} />
-                          {uploading ? 'Uploading...' : 'Bulk upload multiple'}
+                          {uploading ? 'Uploading...' : 'Bulk upload media'}
                           <input
                             type="file"
-                            accept="image/*"
+                            accept="image/*,video/mp4,video/webm,video/quicktime,video/ogg"
                             multiple
                             hidden
                             disabled={uploading}
@@ -617,7 +617,7 @@ export default function AdminPanel({
                           className="button button-light add-slot-btn"
                           onClick={addImageSlot}
                         >
-                          <Plus size={14} /> Add more photos
+                          <Plus size={14} /> Add more media
                         </button>
                       </div>
                     </div>
@@ -660,12 +660,16 @@ export default function AdminPanel({
 
                             {src.trim() ? (
                               <div className="slot-preview">
-                                <img src={src} alt={label} />
+                                {isVideoUrl(src) ? (
+                                  <video src={src} muted loop playsInline autoPlay />
+                                ) : (
+                                  <img src={src} alt={label} />
+                                )}
                                 <label className="slot-replace">
                                   Replace
                                   <input
                                     type="file"
-                                    accept="image/*"
+                                    accept="image/*,video/mp4,video/webm,video/quicktime,video/ogg"
                                     hidden
                                     disabled={uploading}
                                     onChange={(e) => handleSlotUpload(idx, e)}
@@ -675,10 +679,10 @@ export default function AdminPanel({
                             ) : (
                               <label className="slot-dropzone">
                                 <Upload size={18} />
-                                <span>{uploading ? 'Uploading...' : 'Upload photo'}</span>
+                                <span>{uploading ? 'Uploading...' : 'Upload photo / video'}</span>
                                 <input
                                   type="file"
-                                  accept="image/*"
+                                  accept="image/*,video/mp4,video/webm,video/quicktime,video/ogg"
                                   hidden
                                   disabled={uploading}
                                   onChange={(e) => handleSlotUpload(idx, e)}
@@ -691,7 +695,7 @@ export default function AdminPanel({
                               className="slot-url-input"
                               value={src}
                               onChange={(e) => updateSlotUrl(idx, e.target.value)}
-                              placeholder="Or paste image URL..."
+                              placeholder="Or paste image / video URL..."
                             />
                           </div>
                         );
@@ -790,7 +794,11 @@ export default function AdminPanel({
             <div className="admin-list">
               {products.map((p) => (
                 <div className="admin-row" key={p.id}>
-                  <img src={p.images[0] || ''} alt="" />
+                  {isVideoUrl(p.images[0] || '') ? (
+                    <video src={p.images[0]} muted loop playsInline autoPlay />
+                  ) : (
+                    <img src={p.images[0] || ''} alt="" />
+                  )}
                   <div className="admin-product">
                     <b>{p.name}</b>
                     <small>
