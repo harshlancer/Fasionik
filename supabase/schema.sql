@@ -84,3 +84,10 @@ create table if not exists public.categories (
 
 create index if not exists idx_categories_sort on public.categories(sort_order asc);
 alter table public.categories enable row level security;
+
+create table if not exists public.site_settings (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.site_settings enable row level security;

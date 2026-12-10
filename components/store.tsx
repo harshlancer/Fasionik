@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { isVideoUrl, starterProducts, type Product } from '@/lib/products';
 import { starterCategories, type CategoryItem } from '@/lib/categories';
+import { DEFAULT_AD_STRIP, type AdStripConfig } from '@/lib/ad-strip';
 import { money, readCart, writeCart, type CartLine } from '@/lib/cart';
 
 type CustomerUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
@@ -49,6 +50,7 @@ const COLOR_HEX: Record<string, string> = {
 export default function Store() {
   const [products, setProducts] = useState<Product[]>(starterProducts);
   const [categoryItems, setCategoryItems] = useState<CategoryItem[]>(starterCategories);
+  const [adStrip, setAdStrip] = useState<AdStripConfig>(DEFAULT_AD_STRIP);
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -98,10 +100,11 @@ export default function Store() {
     }
     (async () => {
       try {
-        const [prodRes, meRes, catRes] = await Promise.all([
+        const [prodRes, meRes, catRes, adRes] = await Promise.all([
           fetch('/api/products', { cache: 'no-store' }),
           fetch('/api/auth/me', { cache: 'no-store' }),
           fetch('/api/categories', { cache: 'no-store' }),
+          fetch('/api/ad-strip', { cache: 'no-store' }),
         ]);
         if (prodRes.ok) {
           const data = await prodRes.json();
@@ -112,6 +115,10 @@ export default function Store() {
           if (Array.isArray(catData.categories) && catData.categories.length) {
             setCategoryItems(catData.categories);
           }
+        }
+        if (adRes.ok) {
+          const adData = await adRes.json();
+          if (adData.adStrip) setAdStrip(adData.adStrip);
         }
         if (meRes.ok) {
           const me = await meRes.json();
@@ -322,7 +329,30 @@ export default function Store() {
   };
 
   return (
-    <main>
+    <main className={adStrip.enabled ? 'has-side-ad' : ''}>
+      {adStrip.enabled && (
+        <aside className={`side-ad-strip theme-${adStrip.theme}`} aria-label="Promotional sidebar">
+          <a href={adStrip.link || '#shop'} className="side-ad-track">
+            {[0, 1].map((dup) => (
+              <div className="side-ad-group" key={dup} aria-hidden={dup === 1}>
+                {Array.from({ length: 6 }).map((_, idx) => (
+                  <div className="side-ad-item" key={idx}>
+                    {adStrip.mode === 'text' ? (
+                      <span className="side-ad-text">{adStrip.text}</span>
+                    ) : (
+                      <img
+                        src={adStrip.image || '/fasionik-logo.png'}
+                        alt={adStrip.text || 'FASIONIK'}
+                        className="side-ad-img"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </a>
+        </aside>
+      )}
       <div className="announcement">
         NEW DROP 001 IS HERE <span>· FREE SHIPPING ABOVE ₹999</span>
       </div>

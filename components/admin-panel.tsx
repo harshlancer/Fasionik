@@ -10,6 +10,7 @@ import {
   starterCategories,
   type CategoryItem,
 } from '@/lib/categories';
+import { DEFAULT_AD_STRIP, type AdStripConfig } from '@/lib/ad-strip';
 import type { Order, OrderStatus } from '@/lib/storage';
 
 type AdminUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
@@ -38,11 +39,13 @@ export default function AdminPanel({
   initialProducts = [],
   initialOrders = [],
   initialCategories = starterCategories,
+  initialAdStrip = DEFAULT_AD_STRIP,
 }: {
   initialUser?: AdminUser | null;
   initialProducts?: Product[];
   initialOrders?: Order[];
   initialCategories?: CategoryItem[];
+  initialAdStrip?: AdStripConfig;
 }) {
   const [user, setUser] = useState<AdminUser | null>(initialUser);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
@@ -57,7 +60,10 @@ export default function AdminPanel({
   const [categories, setCategories] = useState<CategoryItem[]>(
     initialCategories.length ? initialCategories : starterCategories
   );
-  const [tab, setTab] = useState<'overview' | 'products' | 'categories' | 'orders' | 'settings'>('products');
+  const [adStrip, setAdStrip] = useState<AdStripConfig>(initialAdStrip);
+  const [tab, setTab] = useState<
+    'overview' | 'products' | 'categories' | 'orders' | 'adstrip' | 'settings'
+  >('products');
   const [editing, setEditing] = useState<Product | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<Product>(blankProduct);
@@ -74,10 +80,11 @@ export default function AdminPanel({
   };
 
   const loadProducts = async () => {
-    const [prodRes, ordRes, catRes] = await Promise.all([
+    const [prodRes, ordRes, catRes, adRes] = await Promise.all([
       fetch('/api/products?all=1', { cache: 'no-store' }),
       fetch('/api/orders', { cache: 'no-store' }),
       fetch('/api/categories', { cache: 'no-store' }),
+      fetch('/api/ad-strip', { cache: 'no-store' }),
     ]);
     if (prodRes.ok) {
       const data = await prodRes.json();
@@ -92,6 +99,26 @@ export default function AdminPanel({
       if (Array.isArray(catData.categories) && catData.categories.length) {
         setCategories(catData.categories);
       }
+    }
+    if (adRes.ok) {
+      const adData = await adRes.json();
+      if (adData.adStrip) setAdStrip(adData.adStrip);
+    }
+  };
+
+  const persistAdStrip = async (next: AdStripConfig, msg = 'Sidebar ad strip saved') => {
+    setAdStrip(next);
+    const res = await fetch('/api/ad-strip', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ adStrip: next }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.adStrip) setAdStrip(data.adStrip);
+      notify(msg);
+    } else {
+      notify('Failed to save ad strip');
     }
   };
 
@@ -483,6 +510,12 @@ export default function AdminPanel({
             onClick={() => setTab('orders')}
           >
             Orders ({orders.length})
+          </button>
+          <button
+            className={tab === 'adstrip' ? 'selected' : ''}
+            onClick={() => setTab('adstrip')}
+          >
+            Ad strip
           </button>
           <button
             className={tab === 'settings' ? 'selected' : ''}
@@ -1093,6 +1126,124 @@ export default function AdminPanel({
                 <p>No orders yet. Orders placed from storefront checkout will appear here.</p>
               </div>
             )}
+          </div>
+        ) : tab === 'adstrip' ? (
+          <div className="admin-adstrip">
+            <div className="admin-toolbar">
+              <div>
+                <h2>Sidebar moving ad strip</h2>
+                <p>
+                  Customize the vertical moving strip on the storefront. Defaults to your website
+                  logo.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="button button-light"
+                onClick={() => persistAdStrip(DEFAULT_AD_STRIP, 'Reset to default logo strip')}
+              >
+                Reset to logo default
+              </button>
+            </div>
+
+            <form
+              className="product-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await persistAdStrip(adStrip);
+              }}
+            >
+              <div className="form-grid">
+                <label className="check-label wide">
+                  <input
+                    type="checkbox"
+                    checked={adStrip.enabled}
+                    onChange={(e) => setAdStrip({ ...adStrip, enabled: e.target.checked })}
+                  />
+                  Show moving sidebar strip on storefront
+                </label>
+                <label>
+                  Display mode
+                  <select
+                    value={adStrip.mode}
+                    onChange={(e) =>
+                      setAdStrip({
+                        ...adStrip,
+                        mode: e.target.value as AdStripConfig['mode'],
+                      })
+                    }
+                  >
+                    <option value="logo">Website Logo (Default)</option>
+                    <option value="text">Sale / Promo Text</option>
+                    <option value="image">Custom Ad Image</option>
+                  </select>
+                </label>
+                <label>
+                  Strip theme
+                  <select
+                    value={adStrip.theme}
+                    onChange={(e) =>
+                      setAdStrip({
+                        ...adStrip,
+                        theme: e.target.value as AdStripConfig['theme'],
+                      })
+                    }
+                  >
+                    <option value="bone">Bone (#F4F2EC)</option>
+                    <option value="black">Jet Black (#101010)</option>
+                    <option value="lime">Acid Lime (#C8FF00)</option>
+                  </select>
+                </label>
+                <label className="wide">
+                  Promo / Sale text <small>(shown when mode is Sale / Promo Text)</small>
+                  <input
+                    value={adStrip.text}
+                    onChange={(e) => setAdStrip({ ...adStrip, text: e.target.value })}
+                    placeholder="e.g. FLAT 20% OFF · WINTER DROP SALE"
+                  />
+                </label>
+                <label>
+                  Click destination link
+                  <input
+                    value={adStrip.link}
+                    onChange={(e) => setAdStrip({ ...adStrip, link: e.target.value })}
+                    placeholder="#shop or /product/..."
+                  />
+                </label>
+                <label>
+                  Custom image / logo URL
+                  <div className="url-adder">
+                    <input
+                      value={adStrip.image}
+                      onChange={(e) => setAdStrip({ ...adStrip, image: e.target.value })}
+                      placeholder="/fasionik-logo.png"
+                    />
+                    <label className="upload-btn" style={{ whiteSpace: 'nowrap' }}>
+                      <Upload size={14} /> Upload
+                      <input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        disabled={uploading}
+                        onChange={async (e) => {
+                          if (!e.target.files?.length) return;
+                          const urls = await uploadFiles(e.target.files);
+                          e.target.value = '';
+                          if (urls?.[0]) {
+                            setAdStrip({ ...adStrip, mode: 'image', image: urls[0] });
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
+                </label>
+              </div>
+              <div className="form-actions">
+                <button className="button button-dark" type="submit">
+                  Save ad strip <Check size={16} />
+                </button>
+              </div>
+            </form>
           </div>
         ) : (
           <div className="workflow">

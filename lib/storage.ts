@@ -9,6 +9,7 @@ import {
   starterCategories,
   type CategoryItem,
 } from './categories';
+import { DEFAULT_AD_STRIP, type AdStripConfig } from './ad-strip';
 import { getSupabaseAdmin } from './supabase';
 
 export type UserRole = 'customer' | 'admin';
@@ -567,5 +568,55 @@ export async function saveCategories(categories: CategoryItem[]): Promise<Catego
 
   await ensureDataDir();
   await fs.writeFile(CATEGORIES_FILE, JSON.stringify(normalized, null, 2), 'utf8');
+  return normalized;
+}
+
+const AD_STRIP_FILE = path.join(DATA_DIR, 'ad-strip.json');
+
+export async function getAdStrip(): Promise<AdStripConfig> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { data, error } = await sb
+      .from('site_settings')
+      .select('value')
+      .eq('key', 'ad_strip')
+      .maybeSingle();
+    if (!error && data?.value) {
+      return { ...DEFAULT_AD_STRIP, ...(data.value as Partial<AdStripConfig>) };
+    }
+  }
+
+  await ensureDataDir();
+  try {
+    const raw = await fs.readFile(AD_STRIP_FILE, 'utf8');
+    return { ...DEFAULT_AD_STRIP, ...(JSON.parse(raw) as Partial<AdStripConfig>) };
+  } catch {
+    await fs.writeFile(AD_STRIP_FILE, JSON.stringify(DEFAULT_AD_STRIP, null, 2), 'utf8');
+    return DEFAULT_AD_STRIP;
+  }
+}
+
+export async function saveAdStrip(config: AdStripConfig): Promise<AdStripConfig> {
+  const normalized: AdStripConfig = {
+    enabled: Boolean(config.enabled),
+    mode: ['logo', 'text', 'image'].includes(config.mode) ? config.mode : 'logo',
+    text: String(config.text || DEFAULT_AD_STRIP.text).trim(),
+    image: String(config.image || DEFAULT_AD_STRIP.image).trim(),
+    link: String(config.link || '#shop').trim(),
+    theme: ['bone', 'black', 'lime'].includes(config.theme) ? config.theme : 'bone',
+  };
+
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { error } = await sb.from('site_settings').upsert({
+      key: 'ad_strip',
+      value: normalized,
+      updated_at: new Date().toISOString(),
+    });
+    if (!error) return normalized;
+  }
+
+  await ensureDataDir();
+  await fs.writeFile(AD_STRIP_FILE, JSON.stringify(normalized, null, 2), 'utf8');
   return normalized;
 }
