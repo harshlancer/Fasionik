@@ -409,6 +409,9 @@ export default function AdminPanel({
 
   return (
     <main>
+      <div className="nb-announcement">
+        FASIONIK® STUDIO · Live Inventory, Orders &amp; Storefront Control
+      </div>
       <header className="nb-header">
         <Link href="/">
           <img src="/fasionik-logo.png" alt="FASIONIK" className="brand-logo" />

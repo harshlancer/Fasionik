@@ -548,7 +548,7 @@ export default function Store() {
 
       {/* 03 Primary Hero Carousel */}
       <section className="nb-hero">
-        <div className="nb-hero-slide" style={{ background: activeSlide.bg }}>
+        <div key={heroIdx} className="nb-hero-slide" style={{ background: activeSlide.bg }}>
           <div className="nb-hero-copy">
             <span className="nb-hero-kicker">{activeSlide.kicker}</span>
             <h1>

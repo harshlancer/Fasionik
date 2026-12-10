@@ -122,18 +122,22 @@ export default function ProductDetail({
             <div className={zoomed ? 'pdp-main zoomed' : 'pdp-main'}>
               {isVideoUrl(product.images[activeImage] || product.images[0] || '') ? (
                 <video
+                  key={`vid-${activeImage}`}
                   src={product.images[activeImage] || product.images[0] || ''}
                   controls
                   autoPlay
                   loop
                   playsInline
+                  style={{ animation: 'fadeIn 0.28s var(--ease-out)' }}
                 />
               ) : (
                 <>
                   <img
+                    key={`img-${activeImage}`}
                     src={product.images[activeImage] || product.images[0] || ''}
                     alt={product.name}
                     onClick={() => setZoomed((z) => !z)}
+                    style={{ animation: 'fadeIn 0.28s var(--ease-out)' }}
                   />
                   <button
                     type="button"
@@ -198,10 +202,16 @@ export default function ProductDetail({
             <div className="price-row pdp-price">
               <strong>{money(product.price)}</strong>
               {product.compareAt && product.compareAt > product.price && (
-                <span className="compare-price">{money(product.compareAt)}</span>
+                <>
+                  <span className="compare-price">{money(product.compareAt)}</span>
+                  <span className="nb-off">{money(product.compareAt - product.price)} OFF</span>
+                </>
               )}
               <span className="tax-note">Incl. of all taxes</span>
             </div>
+            <span className="nb-lowest" style={{ display: 'inline-block', marginTop: 4 }}>
+              Lowest price in last 30 days
+            </span>
 
             <p className="stock-badge">
               {product.stock <= 0
@@ -463,6 +473,40 @@ export default function ProductDetail({
           {product.stock <= 0 ? 'Sold out' : `Add (${selectedSize})`}
         </button>
       </div>
+
+      <footer className="nb-footer">
+        <div className="nb-footer-grid">
+          <div className="nb-footer-col">
+            <img src="/fasionik-logo.png" alt="FASIONIK" className="footer-logo" />
+            <p style={{ fontSize: 13, lineHeight: 1.6, color: 'rgba(255,255,255,0.8)', margin: '8px 0 0' }}>
+              FASIONIK® — Streetwear for the side quests, late nights, and everyday comfort.
+            </p>
+          </div>
+          <div className="nb-footer-col">
+            <h4>Categories</h4>
+            <Link href="/#shop">Graphic Tees</Link>
+            <Link href="/#shop">Oversized Hoodies</Link>
+            <Link href="/#shop">Long Sleeves</Link>
+            <Link href="/#shop">Accessories</Link>
+          </div>
+          <div className="nb-footer-col">
+            <h4>Need Help</h4>
+            <Link href="/#story">Our Story</Link>
+            <Link href="/#offers">Offers &amp; Combos</Link>
+            <a href="mailto:support@fasionik.com">support@fasionik.com</a>
+          </div>
+          <div className="nb-footer-col">
+            <h4>Company</h4>
+            <Link href="/">Storefront</Link>
+            <Link href="/admin">Admin Studio</Link>
+            <span>India-first · Global-ready</span>
+          </div>
+        </div>
+        <div className="nb-footer-bottom">
+          <span>© {new Date().getFullYear()} FASIONIK®. All rights reserved.</span>
+          <span>100% Secure Payments · Powered by Razorpay</span>
+        </div>
+      </footer>
 
       {toast && (
         <div className="toast">
