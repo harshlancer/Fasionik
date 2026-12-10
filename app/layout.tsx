@@ -8,8 +8,9 @@ export const metadata: Metadata = {
     'Bold, expressive independent streetwear. Heavyweight tees, hoodies, cargos, and limited drops built for late nights and main-character energy.',
   keywords: ['Fasionik', 'streetwear', 'independent fashion', 'oversized tees', 'hoodies', 'India streetwear'],
   icons: {
-    icon: '/icon.png',
-    apple: '/icon.png',
+    icon: '/favicon.png?v=4',
+    shortcut: '/favicon.png?v=4',
+    apple: '/favicon.png?v=4',
   },
   openGraph: {
     title: 'FASIONIK® — Independent Streetwear',
