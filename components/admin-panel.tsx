@@ -11,7 +11,8 @@ import {
   type CategoryItem,
 } from '@/lib/categories';
 import { DEFAULT_AD_STRIP, type AdStripConfig } from '@/lib/ad-strip';
-import type { Order, OrderStatus } from '@/lib/storage';
+import { DEFAULT_STOREFRONT_CMS, type StorefrontCmsConfig } from '@/lib/storefront';
+import type { NewsletterSubscriber, Order, OrderStatus } from '@/lib/storage';
 
 type AdminUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
 
@@ -59,8 +60,10 @@ export default function AdminPanel({
     initialCategories.length ? initialCategories : starterCategories
   );
   const [adStrip, setAdStrip] = useState<AdStripConfig>(initialAdStrip);
+  const [cms, setCms] = useState<StorefrontCmsConfig>(DEFAULT_STOREFRONT_CMS);
+  const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
   const [tab, setTab] = useState<
-    'overview' | 'products' | 'categories' | 'orders' | 'adstrip' | 'settings'
+    'overview' | 'products' | 'categories' | 'orders' | 'adstrip' | 'cms' | 'settings'
   >('products');
   const [editing, setEditing] = useState<Product | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -78,12 +81,22 @@ export default function AdminPanel({
   };
 
   const loadProducts = async () => {
-    const [prodRes, ordRes, catRes, adRes] = await Promise.all([
+    const [prodRes, ordRes, catRes, adRes, cmsRes, newsRes] = await Promise.all([
       fetch('/api/products?all=1', { cache: 'no-store' }),
       fetch('/api/orders', { cache: 'no-store' }),
       fetch('/api/categories', { cache: 'no-store' }),
       fetch('/api/ad-strip', { cache: 'no-store' }),
+      fetch('/api/storefront-config', { cache: 'no-store' }),
+      fetch('/api/newsletter', { cache: 'no-store' }),
     ]);
+    if (cmsRes.ok) {
+      const cmsData = await cmsRes.json();
+      if (cmsData.cms) setCms(cmsData.cms);
+    }
+    if (newsRes.ok) {
+      const newsData = await newsRes.json();
+      if (Array.isArray(newsData.subscribers)) setSubscribers(newsData.subscribers);
+    }
     if (prodRes.ok) {
       const data = await prodRes.json();
       setProducts(data.products || []);
@@ -409,14 +422,14 @@ export default function AdminPanel({
 
   return (
     <main>
-      <div className="nb-announcement">
+      <div className="fk-announcement">
         FASIONIK® STUDIO · Live Inventory, Orders &amp; Storefront Control
       </div>
-      <header className="nb-header">
+      <header className="fk-header">
         <Link href="/">
           <img src="/fasionik-logo.png" alt="FASIONIK" className="brand-logo" />
         </Link>
-        <div className="nb-header-right">
+        <div className="fk-header-right">
           <span className="admin-user-tag">Admin: {user.name}</span>
           <Link href="/" className="admin-link">
             View storefront
@@ -472,6 +485,15 @@ export default function AdminPanel({
             onClick={() => setTab('adstrip')}
           >
             Ad strip
+          </button>
+          <button
+            className={tab === 'cms' ? 'selected' : ''}
+            onClick={() => {
+              setTab('cms');
+              void loadProducts();
+            }}
+          >
+            Storefront CMS
           </button>
           <button
             className={tab === 'settings' ? 'selected' : ''}
@@ -1200,6 +1222,277 @@ export default function AdminPanel({
                 </button>
               </div>
             </form>
+          </div>
+        ) : tab === 'cms' ? (
+          <div>
+            <div className="admin-toolbar">
+              <div>
+                <h2>Announcement Bar &amp; Offers CMS</h2>
+                <p>Control the top promotional bar, live drop offers, and newsletter signups.</p>
+              </div>
+            </div>
+            <form
+              className="product-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const res = await fetch('/api/storefront-config', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ cms }),
+                });
+                if (res.ok) {
+                  const data = await res.json();
+                  setCms(data.cms);
+                  notify('Storefront CMS saved');
+                } else {
+                  notify('Failed to save Storefront CMS');
+                }
+              }}
+            >
+              <div className="form-head">
+                <h3>Announcement Bar</h3>
+              </div>
+              <div className="form-grid">
+                <label className="check-label">
+                  <input
+                    type="checkbox"
+                    checked={cms.announcement.enabled}
+                    onChange={(e) =>
+                      setCms({
+                        ...cms,
+                        announcement: { ...cms.announcement, enabled: e.target.checked },
+                      })
+                    }
+                  />
+                  Show announcement bar
+                </label>
+                <label className="check-label">
+                  <input
+                    type="checkbox"
+                    checked={cms.announcement.dismissible}
+                    onChange={(e) =>
+                      setCms({
+                        ...cms,
+                        announcement: { ...cms.announcement, dismissible: e.target.checked },
+                      })
+                    }
+                  />
+                  Allow customers to dismiss
+                </label>
+                <label className="wide">
+                  Desktop announcement text
+                  <input
+                    value={cms.announcement.desktopText}
+                    onChange={(e) =>
+                      setCms({
+                        ...cms,
+                        announcement: { ...cms.announcement, desktopText: e.target.value },
+                      })
+                    }
+                  />
+                </label>
+                <label className="wide">
+                  Mobile announcement text
+                  <input
+                    value={cms.announcement.mobileText}
+                    onChange={(e) =>
+                      setCms({
+                        ...cms,
+                        announcement: { ...cms.announcement, mobileText: e.target.value },
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  CTA button label
+                  <input
+                    value={cms.announcement.ctaLabel}
+                    onChange={(e) =>
+                      setCms({
+                        ...cms,
+                        announcement: { ...cms.announcement, ctaLabel: e.target.value },
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  CTA link
+                  <input
+                    value={cms.announcement.ctaHref}
+                    onChange={(e) =>
+                      setCms({
+                        ...cms,
+                        announcement: { ...cms.announcement, ctaHref: e.target.value },
+                      })
+                    }
+                  />
+                </label>
+              </div>
+
+              <div className="form-head" style={{ marginTop: 24 }}>
+                <h3>Active Offers ({cms.offers.length})</h3>
+                <button
+                  type="button"
+                  className="button button-light"
+                  onClick={() =>
+                    setCms({
+                      ...cms,
+                      offers: [
+                        ...cms.offers,
+                        {
+                          id: `offer-${Date.now()}`,
+                          tag: 'DROP OFFER',
+                          title: '',
+                          description: '',
+                          code: '',
+                          ctaLabel: 'Shop collection',
+                          ctaHref: '/collections/all',
+                        },
+                      ],
+                    })
+                  }
+                >
+                  <Plus size={14} /> Add offer
+                </button>
+              </div>
+
+              {cms.offers.map((offer, idx) => (
+                <div
+                  key={offer.id}
+                  style={{
+                    border: '1px solid var(--line)',
+                    borderRadius: 8,
+                    padding: 14,
+                    marginBottom: 12,
+                  }}
+                >
+                  <div className="form-grid">
+                    <label>
+                      Tag
+                      <input
+                        value={offer.tag}
+                        onChange={(e) =>
+                          setCms({
+                            ...cms,
+                            offers: cms.offers.map((o, i) =>
+                              i === idx ? { ...o, tag: e.target.value } : o
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      Coupon code (optional)
+                      <input
+                        value={offer.code || ''}
+                        onChange={(e) =>
+                          setCms({
+                            ...cms,
+                            offers: cms.offers.map((o, i) =>
+                              i === idx ? { ...o, code: e.target.value } : o
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="wide">
+                      Offer title
+                      <input
+                        required
+                        value={offer.title}
+                        onChange={(e) =>
+                          setCms({
+                            ...cms,
+                            offers: cms.offers.map((o, i) =>
+                              i === idx ? { ...o, title: e.target.value } : o
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                    <label className="wide">
+                      Description
+                      <input
+                        value={offer.description}
+                        onChange={(e) =>
+                          setCms({
+                            ...cms,
+                            offers: cms.offers.map((o, i) =>
+                              i === idx ? { ...o, description: e.target.value } : o
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      CTA label
+                      <input
+                        value={offer.ctaLabel}
+                        onChange={(e) =>
+                          setCms({
+                            ...cms,
+                            offers: cms.offers.map((o, i) =>
+                              i === idx ? { ...o, ctaLabel: e.target.value } : o
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                    <label>
+                      CTA link
+                      <input
+                        value={offer.ctaHref}
+                        onChange={(e) =>
+                          setCms({
+                            ...cms,
+                            offers: cms.offers.map((o, i) =>
+                              i === idx ? { ...o, ctaHref: e.target.value } : o
+                            ),
+                          })
+                        }
+                      />
+                    </label>
+                  </div>
+                  <button
+                    type="button"
+                    className="admin-link"
+                    style={{ color: '#C62828', marginTop: 8 }}
+                    onClick={() =>
+                      setCms({
+                        ...cms,
+                        offers: cms.offers.filter((_, i) => i !== idx),
+                      })
+                    }
+                  >
+                    Remove offer
+                  </button>
+                </div>
+              ))}
+
+              <div className="form-actions">
+                <button className="button button-dark" type="submit">
+                  Save Storefront CMS <Check size={16} />
+                </button>
+              </div>
+            </form>
+
+            <div className="admin-list" style={{ padding: 20 }}>
+              <h3 style={{ margin: '0 0 10px' }}>Newsletter Subscribers ({subscribers.length})</h3>
+              {subscribers.length > 0 ? (
+                subscribers.map((s) => (
+                  <div className="admin-row" key={s.email}>
+                    <b>{s.email}</b>
+                    <small style={{ color: '#8A8A8A' }}>
+                      {new Date(s.subscribedAt).toLocaleDateString('en-IN')}
+                    </small>
+                  </div>
+                ))
+              ) : (
+                <p style={{ margin: 0, fontSize: 13, color: '#8A8A8A' }}>
+                  No newsletter subscribers yet.
+                </p>
+              )}
+            </div>
           </div>
         ) : (
           <div className="workflow">

@@ -2,20 +2,34 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
-  ArrowRight,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
-  RotateCcw,
+  Heart,
+  Share2,
   ShoppingBag,
-  Truck,
   X,
   ZoomIn,
 } from 'lucide-react';
 import { isVideoUrl, type Product } from '@/lib/products';
-import { money, readCart, writeCart, type CartLine } from '@/lib/cart';
+import type { ProductReview } from '@/lib/reviews';
+import { money, readCart, writeCart } from '@/lib/cart';
+import { readWishlist, toggleWishlistId } from '@/lib/wishlist';
+import { pushRecentlyViewed } from '@/lib/recently-viewed';
+import StoreShell from './StoreShell';
+import ProductCard from './ProductCard';
+
+const SIZE_CHART_IN = [
+  { size: 'S', chest: 42, length: 27.5, shoulder: 20.5 },
+  { size: 'M', chest: 44, length: 28.5, shoulder: 21.5 },
+  { size: 'L', chest: 46, length: 29.5, shoulder: 22.5 },
+  { size: 'XL', chest: 48, length: 30.5, shoulder: 23.5 },
+  { size: 'XXL', chest: 50, length: 31.5, shoulder: 24.5 },
+];
 
 export default function ProductDetail({
   product,
@@ -24,54 +38,93 @@ export default function ProductDetail({
   product: Product;
   related: Product[];
 }) {
+  const router = useRouter();
   const [activeImage, setActiveImage] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   const [selectedColor, setSelectedColor] = useState(product.colors[0] || 'Default');
   const [selectedSize, setSelectedSize] = useState(product.sizes[0] || 'M');
-  const [showSizeChart, setShowSizeChart] = useState(false);
-  const [cart, setCart] = useState<CartLine[]>([]);
-  const [drawer, setDrawer] = useState(false);
+  const [sizeModal, setSizeModal] = useState(false);
+  const [unit, setUnit] = useState<'in' | 'cm'>('in');
+  const [wished, setWished] = useState(false);
+  const [wishlist, setWishlist] = useState<string[]>([]);
   const [toast, setToast] = useState('');
 
-  useEffect(() => {
-    setCart(readCart());
-  }, []);
+  const [pincode, setPincode] = useState('');
+  const [pincodeMsg, setPincodeMsg] = useState('');
+  const [openAcc, setOpenAcc] = useState<string>('desc');
+
+  const [reviews, setReviews] = useState<ProductReview[]>([]);
+  const [revName, setRevName] = useState('');
+  const [revCity, setRevCity] = useState('');
+  const [revRating, setRevRating] = useState(5);
+  const [revComment, setRevComment] = useState('');
+  const [revMsg, setRevMsg] = useState('');
 
   const notify = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(''), 2000);
+    setTimeout(() => setToast(''), 2200);
   };
 
-  const updateCart = (next: CartLine[]) => {
-    setCart(next);
-    writeCart(next);
-  };
+  useEffect(() => {
+    pushRecentlyViewed(product.id);
+    const syncWish = () => {
+      const ids = readWishlist();
+      setWishlist(ids);
+      setWished(ids.includes(product.id));
+    };
+    syncWish();
+    window.addEventListener('fasionik:wishlist', syncWish);
 
-  const addToBag = () => {
+    (async () => {
+      try {
+        const res = await fetch(`/api/reviews?productId=${encodeURIComponent(product.id)}`, {
+          cache: 'no-store',
+        });
+        if (res.ok) {
+          const d = await res.json();
+          if (Array.isArray(d.reviews)) setReviews(d.reviews);
+        }
+      } catch {
+        // ignore
+      }
+    })();
+
+    return () => window.removeEventListener('fasionik:wishlist', syncWish);
+  }, [product.id]);
+
+  const addToBag = (redirectCart = false) => {
     if (product.stock <= 0) {
       notify('This piece is currently sold out');
       return;
     }
+    const cart = readCart();
     const existing = cart.find(
       (x) => x.id === product.id && x.size === selectedSize && x.color === selectedColor
     );
     const next = existing
       ? cart.map((x) => (x === existing ? { ...x, qty: x.qty + 1 } : x))
       : [...cart, { id: product.id, qty: 1, size: selectedSize, color: selectedColor }];
-    updateCart(next);
-    setDrawer(true);
-    notify('Added to your bag');
+    writeCart(next);
+    if (redirectCart) {
+      router.push('/cart');
+      return;
+    }
+    notify(`Added ${product.name} (${selectedSize}) to bag`);
   };
 
-  const count = cart.reduce((a, b) => a + b.qty, 0);
-  const allProducts = [product, ...related];
-  const subtotal = cart.reduce(
-    (a, b) => a + (allProducts.find((p) => p.id === b.id)?.price || product.price) * b.qty,
-    0
-  );
-  const shippingFee = subtotal === 0 || subtotal >= 999 ? 0 : 149;
-  const [pincode, setPincode] = useState('');
-  const [pincodeMsg, setPincodeMsg] = useState('');
+  const handleShare = async () => {
+    const url = typeof window !== 'undefined' ? window.location.href : '';
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: product.name, url });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(url);
+        notify('Product link copied');
+      }
+    } catch {
+      // ignore cancel
+    }
+  };
 
   const checkPincode = (e: React.FormEvent) => {
     e.preventDefault();
@@ -83,41 +136,51 @@ export default function ProductDetail({
     setPincodeMsg(`Delivery available to ${clean} · Estimated arrival in 3–5 business days.`);
   };
 
-  return (
-    <main>
-      <div className="nb-announcement">
-        100% Refund Guarantee if you don&apos;t ❤️ the product · Free Shipping Above ₹999
-      </div>
-      <header className="nb-header">
-        <div className="nb-header-left">
-          <Link href="/" aria-label="FASIONIK Home">
-            <img src="/fasionik-logo.png" alt="FASIONIK" className="brand-logo" />
-          </Link>
-          <nav className="nb-nav">
-            <Link href="/#shop">Shop</Link>
-            <Link href="/#collections">Collections</Link>
-            <Link href="/#story">Our Story</Link>
-          </nav>
-        </div>
-        <div className="nb-header-right">
-          <button className="nb-icon-action" onClick={() => setDrawer(true)}>
-            <ShoppingBag size={20} />
-            <span className="nb-cart-count">{count}</span>
-          </button>
-        </div>
-      </header>
+  const submitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRevMsg('');
+    const res = await fetch('/api/reviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        productId: product.id,
+        authorName: revName,
+        city: revCity,
+        rating: revRating,
+        comment: revComment,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setRevMsg(data.error || 'Could not submit review.');
+      return;
+    }
+    setReviews((prev) => [data.review, ...prev]);
+    setRevName('');
+    setRevCity('');
+    setRevComment('');
+    setRevMsg('Thank you! Your review has been published.');
+  };
 
+  const pct =
+    product.compareAt && product.compareAt > product.price
+      ? Math.round(((product.compareAt - product.price) / product.compareAt) * 100)
+      : 0;
+
+  return (
+    <StoreShell initialProducts={[product, ...related]}>
       <section className="pdp-wrap">
         <div className="pdp-breadcrumb">
-          <Link href="/">
-            <ArrowLeft size={14} /> Back to shop
+          <Link href="/collections/all">
+            <ArrowLeft size={14} /> Back to Shop
           </Link>
           <span>
-            {product.category} / {product.name}
+            Home / {product.category} / {product.name}
           </span>
         </div>
 
         <div className="pdp-grid">
+          {/* Sticky Desktop Gallery */}
           <div className="pdp-gallery">
             <div className={zoomed ? 'pdp-main zoomed' : 'pdp-main'}>
               {isVideoUrl(product.images[activeImage] || product.images[0] || '') ? (
@@ -174,6 +237,7 @@ export default function ProductDetail({
                 </>
               )}
             </div>
+
             {product.images.length > 1 && (
               <div className="pdp-thumbs">
                 {product.images.map((img, idx) => (
@@ -194,24 +258,42 @@ export default function ProductDetail({
             )}
           </div>
 
+          {/* Right Product Info */}
           <div className="pdp-info">
-            <p className="eyebrow">
-              {product.category} · {product.sku}
-            </p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <p className="eyebrow" style={{ margin: 0 }}>
+                {product.category} · {product.sku}
+              </p>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Save to wishlist"
+                  onClick={() => {
+                    const { added } = toggleWishlistId(product.id);
+                    notify(added ? 'Saved to wishlist' : 'Removed from wishlist');
+                  }}
+                >
+                  <Heart size={18} fill={wished ? '#101010' : 'none'} />
+                </button>
+                <button type="button" className="icon-btn" aria-label="Share product" onClick={handleShare}>
+                  <Share2 size={18} />
+                </button>
+              </div>
+            </div>
+
             <h1>{product.name}</h1>
+
             <div className="price-row pdp-price">
               <strong>{money(product.price)}</strong>
               {product.compareAt && product.compareAt > product.price && (
                 <>
                   <span className="compare-price">{money(product.compareAt)}</span>
-                  <span className="nb-off">{money(product.compareAt - product.price)} OFF</span>
+                  <span className="fk-off">{pct}% OFF</span>
                 </>
               )}
               <span className="tax-note">Incl. of all taxes</span>
             </div>
-            <span className="nb-lowest" style={{ display: 'inline-block', marginTop: 4 }}>
-              Lowest price in last 30 days
-            </span>
 
             <p className="stock-badge">
               {product.stock <= 0
@@ -220,8 +302,6 @@ export default function ProductDetail({
                   ? `Low stock · Only ${product.stock} left`
                   : `In stock (${product.stock} ready to ship)`}
             </p>
-
-            <p className="pdp-desc">{product.description}</p>
 
             <div className="pdp-option">
               <p className="eyebrow">
@@ -243,36 +323,15 @@ export default function ProductDetail({
 
             <div className="pdp-option">
               <div className="size-head">
-                <p className="eyebrow">SELECT SIZE</p>
+                <p className="eyebrow" style={{ margin: 0 }}>SELECT SIZE</p>
                 <button
                   type="button"
                   className="size-guide-btn"
-                  onClick={() => setShowSizeChart((v) => !v)}
+                  onClick={() => setSizeModal(true)}
                 >
-                  {showSizeChart ? 'Hide size guide' : 'Size guide'}
+                  Size Guide
                 </button>
               </div>
-              {showSizeChart && (
-                <div className="size-chart-box">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Size</th>
-                        <th>Chest (in)</th>
-                        <th>Length (in)</th>
-                        <th>Shoulder (in)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr><td>S</td><td>42</td><td>27.5</td><td>20.5</td></tr>
-                      <tr><td>M</td><td>44</td><td>28.5</td><td>21.5</td></tr>
-                      <tr><td>L</td><td>46</td><td>29.5</td><td>22.5</td></tr>
-                      <tr><td>XL</td><td>48</td><td>30.5</td><td>23.5</td></tr>
-                      <tr><td>XXL</td><td>50</td><td>31.5</td><td>24.5</td></tr>
-                    </tbody>
-                  </table>
-                </div>
-              )}
               <div className="size-row">
                 {product.sizes.map((s) => (
                   <button
@@ -287,33 +346,46 @@ export default function ProductDetail({
               </div>
             </div>
 
-            <button
-              type="button"
-              className="button button-dark pdp-add-btn"
-              disabled={product.stock <= 0}
-              onClick={addToBag}
-            >
-              {product.stock <= 0 ? 'Sold out' : `Add to bag — ${money(product.price)}`}
-              <ShoppingBag size={16} />
-            </button>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 14 }}>
+              <button
+                type="button"
+                className="button button-light"
+                disabled={product.stock <= 0}
+                onClick={() => addToBag(false)}
+              >
+                <ShoppingBag size={16} /> Add to Bag
+              </button>
+              <button
+                type="button"
+                className="button button-dark"
+                disabled={product.stock <= 0}
+                onClick={() => addToBag(true)}
+              >
+                {product.stock <= 0 ? 'Sold out' : 'Buy Now'}
+              </button>
+            </div>
 
-            <div className="pdp-perks">
+            {/* Key Highlights */}
+            <div className="pdp-highlights">
               <div>
-                <Truck size={15} />
-                <span>Dispatches within 48h · Free shipping above ₹999</span>
+                <span>Fit</span>
+                <b>Oversized / Drop-shoulder</b>
               </div>
               <div>
-                <RotateCcw size={15} />
-                <span>7-day easy exchanges &amp; returns · Unworn with tags intact</span>
+                <span>Fabric</span>
+                <b>Heavyweight Combed Cotton</b>
+              </div>
+              <div>
+                <span>Care</span>
+                <b>Cold machine wash · Inside out</b>
+              </div>
+              <div>
+                <span>Model Info</span>
+                <b>5&apos;11&quot; (180 cm) wearing size L</b>
               </div>
             </div>
 
-            <div className="pdp-specs">
-              <div><span>Fit</span><b>Oversized / Drop-shoulder</b></div>
-              <div><span>Material</span><b>Heavyweight 100% Combed Cotton · Cold wash</b></div>
-              <div><span>Model</span><b>5&apos;11&quot; (180 cm) wearing size L</b></div>
-            </div>
-
+            {/* Delivery Check */}
             <form className="pincode-form" onSubmit={checkPincode}>
               <input
                 type="text"
@@ -321,199 +393,238 @@ export default function ProductDetail({
                 maxLength={6}
                 value={pincode}
                 onChange={(e) => setPincode(e.target.value)}
-                placeholder="Enter 6-digit PIN code"
+                placeholder="Enter 6-digit PIN code for delivery"
               />
               <button type="submit" className="button button-light">
-                Check delivery
+                Check
               </button>
             </form>
             {pincodeMsg && <p className="pincode-msg">{pincodeMsg}</p>}
+
+            {/* 4 Expandable Accordions */}
+            <div style={{ marginTop: 24, borderTop: '1px solid var(--line)' }}>
+              {[
+                {
+                  id: 'desc',
+                  title: 'Product Description & Care',
+                  body: (
+                    <p style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: '#444' }}>
+                      {product.description}
+                    </p>
+                  ),
+                },
+                {
+                  id: 'ship',
+                  title: 'Shipping & Dispatch',
+                  body: (
+                    <p style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: '#444' }}>
+                      Dispatches within 48 hours. Complimentary shipping on orders ₹999 &amp; above
+                      (₹149 flat fee below ₹999). Estimated arrival: 2–5 business days across India.
+                    </p>
+                  ),
+                },
+                {
+                  id: 'ret',
+                  title: '7-Day Returns & Exchanges',
+                  body: (
+                    <p style={{ margin: 0, fontSize: 13, lineHeight: 1.7, color: '#444' }}>
+                      Easy 7-day exchanges and returns for unworn items with original tags intact.
+                      Contact support@fasionik.com with your Order ID.
+                    </p>
+                  ),
+                },
+                {
+                  id: 'rev',
+                  title: `Customer Reviews (${reviews.length})`,
+                  body: (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                      {reviews.length > 0 ? (
+                        reviews.map((r) => (
+                          <div key={r.id} className="fk-review-card">
+                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                              <b>{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</b>
+                              {r.verifiedBuyer && (
+                                <span style={{ fontSize: 10, fontWeight: 700, color: '#0F7B3F' }}>
+                                  VERIFIED BUYER
+                                </span>
+                              )}
+                            </div>
+                            <p style={{ margin: 0, fontSize: 13 }}>{r.comment}</p>
+                            <small style={{ color: '#8A8A8A' }}>
+                              {r.authorName} {r.city ? `· ${r.city}` : ''}
+                            </small>
+                          </div>
+                        ))
+                      ) : (
+                        <p style={{ margin: 0, fontSize: 13, color: '#8A8A8A' }}>
+                          No reviews yet for this piece. Share your fit feedback below.
+                        </p>
+                      )}
+
+                      <form onSubmit={submitReview} className="auth-form" style={{ marginTop: 8 }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                          <input
+                            required
+                            value={revName}
+                            onChange={(e) => setRevName(e.target.value)}
+                            placeholder="Your name"
+                          />
+                          <input
+                            value={revCity}
+                            onChange={(e) => setRevCity(e.target.value)}
+                            placeholder="City (optional)"
+                          />
+                        </div>
+                        <select value={revRating} onChange={(e) => setRevRating(Number(e.target.value))}>
+                          <option value={5}>★★★★★ (5/5)</option>
+                          <option value={4}>★★★★☆ (4/5)</option>
+                          <option value={3}>★★★☆☆ (3/5)</option>
+                          <option value={2}>★★☆☆☆ (2/5)</option>
+                          <option value={1}>★☆☆☆☆ (1/5)</option>
+                        </select>
+                        <textarea
+                          required
+                          rows={2}
+                          minLength={6}
+                          value={revComment}
+                          onChange={(e) => setRevComment(e.target.value)}
+                          placeholder="How is the fit, fabric weight, and finish?"
+                        />
+                        <button type="submit" className="button button-dark">
+                          Submit Review
+                        </button>
+                        {revMsg && <small style={{ color: '#0F7B3F', fontWeight: 600 }}>{revMsg}</small>}
+                      </form>
+                    </div>
+                  ),
+                },
+              ].map((acc) => {
+                const open = openAcc === acc.id;
+                return (
+                  <div className="fk-faq-item" key={acc.id}>
+                    <button
+                      type="button"
+                      className="fk-faq-btn"
+                      onClick={() => setOpenAcc(open ? '' : acc.id)}
+                    >
+                      <span>{acc.title}</span>
+                      <ChevronDown
+                        size={16}
+                        style={{
+                          transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
+                          transition: 'transform 0.2s',
+                        }}
+                      />
+                    </button>
+                    {open && <div style={{ paddingBottom: 16 }}>{acc.body}</div>}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
 
+        {/* Similar Products */}
         {related.length > 0 && (
           <div className="pdp-related">
-            <p className="eyebrow">MORE FROM DROP 001</p>
-            <h2>You might also vibe with.</h2>
-            <div className="nb-grid">
-              {related.map((p, i) => (
-                <article className="nb-card" key={p.id}>
-                  <Link href={`/product/${p.slug}`} className="nb-card-media">
-                    {isVideoUrl(p.images[0] || '') ? (
-                      <video className="primary-img" src={p.images[0]} autoPlay muted loop playsInline />
-                    ) : (
-                      <img className="primary-img" src={p.images[0] || ''} alt={p.name} />
-                    )}
-                    {p.images[1] &&
-                      (isVideoUrl(p.images[1]) ? (
-                        <video className="secondary-img" src={p.images[1]} autoPlay muted loop playsInline />
-                      ) : (
-                        <img className="secondary-img" src={p.images[1]} alt={`${p.name} alt`} />
-                      ))}
-                    <div className="nb-rating-pill">
-                      <span>★</span> {(4.7 + ((i % 3) * 0.1)).toFixed(1)} | {128 + i * 47}
-                    </div>
-                  </Link>
-                  <div className="nb-card-info">
-                    <Link href={`/product/${p.slug}`}>
-                      <h3 className="nb-card-title">{p.name}</h3>
-                    </Link>
-                    <div className="nb-card-prices">
-                      <strong>{money(p.price)}</strong>
-                      {p.compareAt && p.compareAt > p.price && (
-                        <span className="nb-mrp">{money(p.compareAt)}</span>
-                      )}
-                    </div>
-                  </div>
-                </article>
+            <p className="eyebrow">SIMILAR SILHOUETTES</p>
+            <h2>You might also wear</h2>
+            <div className="fk-grid-4">
+              {related.map((p) => (
+                <ProductCard
+                  key={p.id}
+                  product={p}
+                  wished={wishlist.includes(p.id)}
+                  onNotify={notify}
+                />
               ))}
             </div>
           </div>
         )}
       </section>
 
-      {drawer && (
-        <div className="drawer-backdrop" onClick={() => setDrawer(false)}>
-          <aside className="cart-drawer" onClick={(e) => e.stopPropagation()}>
-            <div className="drawer-head">
-              <h2>
-                Your bag <span>({count})</span>
-              </h2>
-              <button className="icon-btn" onClick={() => setDrawer(false)}>
-                <X />
+      {/* Size Guide Modal (Inches / Cms) */}
+      {sizeModal && (
+        <div className="modal-backdrop" onClick={() => setSizeModal(false)}>
+          <div className="auth-card" style={{ width: 'min(540px, 100%)' }} onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="close" onClick={() => setSizeModal(false)}>
+              <X size={18} />
+            </button>
+            <p className="eyebrow">GARMENT MEASUREMENTS</p>
+            <h2 style={{ marginBottom: 6 }}>Size Guide</h2>
+            <p className="auth-sub">Relaxed oversized drop-shoulder cut. Choose your regular size.</p>
+            <div className="auth-switch">
+              <button
+                type="button"
+                className={unit === 'in' ? 'active' : ''}
+                onClick={() => setUnit('in')}
+              >
+                Inches
+              </button>
+              <button
+                type="button"
+                className={unit === 'cm' ? 'active' : ''}
+                onClick={() => setUnit('cm')}
+              >
+                Cms
               </button>
             </div>
-            {cart.length ? (
-              <>
-                <div className="cart-lines">
-                  {cart.map((line, i) => {
-                    const p = allProducts.find((x) => x.id === line.id) || product;
+            <div className="size-chart-box">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Size</th>
+                    <th>Chest ({unit})</th>
+                    <th>Length ({unit})</th>
+                    <th>Shoulder ({unit})</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SIZE_CHART_IN.map((row) => {
+                    const mult = unit === 'in' ? 1 : 2.54;
                     return (
-                      <div className="cart-line" key={`${line.id}-${line.size}-${line.color}-${i}`}>
-                        <img src={p.images[0] || ''} alt="" />
-                        <div>
-                          <b>{p.name}</b>
-                          <small>
-                            Size: {line.size} · {line.color}
-                          </small>
-                          <div className="qty-row">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateCart(
-                                  line.qty > 1
-                                    ? cart.map((c, j) => (j === i ? { ...c, qty: c.qty - 1 } : c))
-                                    : cart.filter((_, j) => j !== i)
-                                )
-                              }
-                            >
-                              -
-                            </button>
-                            <span>{line.qty}</span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateCart(
-                                  cart.map((c, j) => (j === i ? { ...c, qty: c.qty + 1 } : c))
-                                )
-                              }
-                            >
-                              +
-                            </button>
-                          </div>
-                          <strong>{money(p.price * line.qty)}</strong>
-                        </div>
-                        <button onClick={() => updateCart(cart.filter((_, j) => i !== j))}>
-                          Remove
-                        </button>
-                      </div>
+                      <tr key={row.size}>
+                        <td><b>{row.size}</b></td>
+                        <td>{(row.chest * mult).toFixed(1)}</td>
+                        <td>{(row.length * mult).toFixed(1)}</td>
+                        <td>{(row.shoulder * mult).toFixed(1)}</td>
+                      </tr>
                     );
                   })}
-                </div>
-                <div className="cart-bottom">
-                  <div>
-                    <span>Subtotal</span>
-                    <b>{money(subtotal)}</b>
-                  </div>
-                  <div className="shipping-line">
-                    <span>Shipping</span>
-                    <span>{shippingFee === 0 ? 'Free' : money(shippingFee)}</span>
-                  </div>
-                  <small>Complete checkout from the storefront bag.</small>
-                  <Link href="/?checkout=1" className="button button-dark">
-                    Proceed to checkout <ArrowRight size={16} />
-                  </Link>
-                </div>
-              </>
-            ) : (
-              <div className="empty-cart">
-                <ShoppingBag size={34} />
-                <h3>Your bag is taking a breather.</h3>
-                <p>Find something that feels like you.</p>
-                <button className="button button-dark" onClick={() => setDrawer(false)}>
-                  Keep browsing
-                </button>
-              </div>
-            )}
-          </aside>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       )}
 
+      {/* Mobile Sticky Dual-CTA Bar */}
       <div className="mobile-sticky-bag">
-        <div>
-          <b>{product.name}</b>
-          <span>{money(product.price)}</span>
-        </div>
         <button
           type="button"
-          className="button button-dark"
+          className="button button-light"
+          style={{ flex: 1 }}
           disabled={product.stock <= 0}
-          onClick={addToBag}
+          onClick={() => addToBag(false)}
         >
-          {product.stock <= 0 ? 'Sold out' : `Add (${selectedSize})`}
+          Add ({selectedSize})
+        </button>
+        <button
+          type="button"
+          className="fk-btn-acid"
+          style={{ flex: 1 }}
+          disabled={product.stock <= 0}
+          onClick={() => addToBag(true)}
+        >
+          Buy Now
         </button>
       </div>
 
-      <footer className="nb-footer">
-        <div className="nb-footer-grid">
-          <div className="nb-footer-col">
-            <img src="/fasionik-logo.png" alt="FASIONIK" className="footer-logo" />
-            <p style={{ fontSize: 13, lineHeight: 1.6, color: 'rgba(255,255,255,0.8)', margin: '8px 0 0' }}>
-              FASIONIK® — Streetwear for the side quests, late nights, and everyday comfort.
-            </p>
-          </div>
-          <div className="nb-footer-col">
-            <h4>Categories</h4>
-            <Link href="/#shop">Graphic Tees</Link>
-            <Link href="/#shop">Oversized Hoodies</Link>
-            <Link href="/#shop">Long Sleeves</Link>
-            <Link href="/#shop">Accessories</Link>
-          </div>
-          <div className="nb-footer-col">
-            <h4>Need Help</h4>
-            <Link href="/#story">Our Story</Link>
-            <Link href="/#offers">Offers &amp; Combos</Link>
-            <a href="mailto:support@fasionik.com">support@fasionik.com</a>
-          </div>
-          <div className="nb-footer-col">
-            <h4>Company</h4>
-            <Link href="/">Storefront</Link>
-            <Link href="/admin">Admin Studio</Link>
-            <span>India-first · Global-ready</span>
-          </div>
-        </div>
-        <div className="nb-footer-bottom">
-          <span>© {new Date().getFullYear()} FASIONIK®. All rights reserved.</span>
-          <span>100% Secure Payments · Powered by Razorpay</span>
-        </div>
-      </footer>
-
       {toast && (
         <div className="toast">
-          <Check size={16} />
-          {toast}
+          <Check size={16} /> {toast}
         </div>
       )}
-    </main>
+    </StoreShell>
   );
 }

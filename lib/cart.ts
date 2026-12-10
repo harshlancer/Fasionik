@@ -28,6 +28,7 @@ export function writeCart(cart: CartLine[]) {
   if (typeof window === 'undefined') return;
   try {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    window.dispatchEvent(new Event('fasionik:cart'));
   } catch {
     // Ignore storage quota errors
   }

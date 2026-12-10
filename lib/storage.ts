@@ -10,6 +10,8 @@ import {
   type CategoryItem,
 } from './categories';
 import { DEFAULT_AD_STRIP, type AdStripConfig } from './ad-strip';
+import { DEFAULT_STOREFRONT_CMS, type StorefrontCmsConfig } from './storefront';
+import type { ProductReview } from './reviews';
 import { getSupabaseAdmin } from './supabase';
 
 export type UserRole = 'customer' | 'admin';
@@ -839,4 +841,147 @@ export async function saveAdStrip(config: AdStripConfig): Promise<AdStripConfig>
   await ensureDataDir();
   await fs.writeFile(AD_STRIP_FILE, JSON.stringify(normalized, null, 2), 'utf8');
   return normalized;
+}
+
+const STOREFRONT_CMS_FILE = path.join(DATA_DIR, 'storefront-cms.json');
+const REVIEWS_FILE = path.join(DATA_DIR, 'reviews.json');
+const NEWSLETTER_FILE = path.join(DATA_DIR, 'newsletter.json');
+
+export type NewsletterSubscriber = {
+  email: string;
+  subscribedAt: string;
+};
+
+async function readSiteSetting<T>(key: string, filePath: string, fallback: T): Promise<T> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { data, error } = await sb
+      .from('site_settings')
+      .select('value')
+      .eq('key', key)
+      .maybeSingle();
+    if (!error && data?.value !== undefined && data?.value !== null) {
+      return data.value as T;
+    }
+  }
+  await ensureDataDir();
+  try {
+    const raw = await fs.readFile(filePath, 'utf8');
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+async function writeSiteSetting<T>(key: string, filePath: string, value: T): Promise<void> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { error } = await sb.from('site_settings').upsert({
+      key,
+      value,
+      updated_at: new Date().toISOString(),
+    });
+    if (!error) return;
+  }
+  await ensureDataDir();
+  await fs.writeFile(filePath, JSON.stringify(value, null, 2), 'utf8');
+}
+
+export async function getStorefrontCms(): Promise<StorefrontCmsConfig> {
+  const stored = await readSiteSetting<Partial<StorefrontCmsConfig>>(
+    'storefront_cms',
+    STOREFRONT_CMS_FILE,
+    DEFAULT_STOREFRONT_CMS
+  );
+  return {
+    announcement: { ...DEFAULT_STOREFRONT_CMS.announcement, ...(stored.announcement || {}) },
+    offers: Array.isArray(stored.offers) ? stored.offers : DEFAULT_STOREFRONT_CMS.offers,
+  };
+}
+
+export async function saveStorefrontCms(config: StorefrontCmsConfig): Promise<StorefrontCmsConfig> {
+  const normalized: StorefrontCmsConfig = {
+    announcement: {
+      enabled: Boolean(config.announcement?.enabled),
+      dismissible: Boolean(config.announcement?.dismissible),
+      desktopText: String(config.announcement?.desktopText || '').trim(),
+      mobileText: String(config.announcement?.mobileText || '').trim(),
+      ctaLabel: String(config.announcement?.ctaLabel || '').trim(),
+      ctaHref: String(config.announcement?.ctaHref || '/collections/all').trim(),
+    },
+    offers: Array.isArray(config.offers)
+      ? config.offers
+          .filter((o) => o && String(o.title || '').trim())
+          .map((o, idx) => ({
+            id: String(o.id || `offer-${Date.now()}-${idx}`),
+            tag: String(o.tag || 'OFFER').trim(),
+            title: String(o.title || '').trim(),
+            description: String(o.description || '').trim(),
+            code: o.code ? String(o.code).trim().toUpperCase() : undefined,
+            ctaLabel: String(o.ctaLabel || 'Shop now').trim(),
+            ctaHref: String(o.ctaHref || '/collections/all').trim(),
+          }))
+      : [],
+  };
+  await writeSiteSetting('storefront_cms', STOREFRONT_CMS_FILE, normalized);
+  return normalized;
+}
+
+export async function getReviews(productId?: string): Promise<ProductReview[]> {
+  const list = await readSiteSetting<ProductReview[]>('product_reviews', REVIEWS_FILE, []);
+  const arr = Array.isArray(list) ? list : [];
+  if (!productId) return arr;
+  return arr.filter((r) => r.productId === productId);
+}
+
+export async function addReview(input: {
+  productId: string;
+  productName: string;
+  authorName: string;
+  city: string;
+  rating: number;
+  comment: string;
+  verifiedBuyer: boolean;
+}): Promise<ProductReview> {
+  const current = await getReviews();
+  const review: ProductReview = {
+    id: `rev-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+    productId: input.productId,
+    productName: input.productName,
+    authorName: input.authorName.trim(),
+    city: input.city.trim(),
+    rating: Math.min(5, Math.max(1, Math.round(input.rating))),
+    comment: input.comment.trim(),
+    verifiedBuyer: input.verifiedBuyer,
+    createdAt: new Date().toISOString(),
+  };
+  const next = [review, ...current].slice(0, 200);
+  await writeSiteSetting('product_reviews', REVIEWS_FILE, next);
+  return review;
+}
+
+export async function getNewsletterSubscribers(): Promise<NewsletterSubscriber[]> {
+  const list = await readSiteSetting<NewsletterSubscriber[]>(
+    'newsletter_subscribers',
+    NEWSLETTER_FILE,
+    []
+  );
+  return Array.isArray(list) ? list : [];
+}
+
+export async function addNewsletterSubscriber(
+  email: string
+): Promise<{ subscriber: NewsletterSubscriber; alreadySubscribed: boolean }> {
+  const normalizedEmail = email.trim().toLowerCase();
+  const current = await getNewsletterSubscribers();
+  const existing = current.find((s) => s.email === normalizedEmail);
+  if (existing) {
+    return { subscriber: existing, alreadySubscribed: true };
+  }
+  const subscriber: NewsletterSubscriber = {
+    email: normalizedEmail,
+    subscribedAt: new Date().toISOString(),
+  };
+  await writeSiteSetting('newsletter_subscribers', NEWSLETTER_FILE, [subscriber, ...current]);
+  return { subscriber, alreadySubscribed: false };
 }
