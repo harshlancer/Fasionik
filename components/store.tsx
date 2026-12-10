@@ -119,13 +119,38 @@ export default function Store() {
   }, []);
 
   const live = products.filter((p) => p.status === 'active');
-  const categories = ['All', ...Array.from(new Set(live.map((p) => p.category)))];
+  const categories = useMemo(() => {
+    const seen = new Set<string>(['all']);
+    const list = ['All'];
+    for (const p of live) {
+      const key = p.category.trim().toLowerCase();
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        list.push(p.category.trim());
+      }
+    }
+    return list;
+  }, [live]);
+
+  const matchesCategory = (p: Product, activeFilter: string) => {
+    if (activeFilter === 'All') return true;
+    const f = activeFilter.trim().toLowerCase();
+    const cat = p.category.trim().toLowerCase();
+    if (cat === f) return true;
+    const haystack = `${cat} ${p.name.toLowerCase()} ${p.tags.join(' ').toLowerCase()}`;
+    if (f === 'hoodies' || f === 'hoodie') return haystack.includes('hoodie');
+    if (f === 'graphic tees') return haystack.includes('tee') || haystack.includes('t-shirt');
+    if (f === 'long sleeves') return haystack.includes('long sleeve');
+    if (f === 'accessories') return haystack.includes('accessor') || haystack.includes('tote') || haystack.includes('cap');
+    return false;
+  };
+
   const [sizeFilter, setSizeFilter] = useState('All');
   const [sortBy, setSortBy] = useState<'featured' | 'newest' | 'price-asc'>('featured');
   const shown = useMemo(() => {
     const filtered = live.filter(
       (p) =>
-        (filter === 'All' || p.category.toLowerCase() === filter.toLowerCase()) &&
+        matchesCategory(p, filter) &&
         (sizeFilter === 'All' || p.sizes.includes(sizeFilter)) &&
         `${p.name} ${p.category} ${p.tags.join(' ')}`.toLowerCase().includes(search.toLowerCase())
     );
@@ -450,7 +475,11 @@ export default function Store() {
               key={cat.title}
               href="#shop"
               className="cat-card"
-              onClick={() => setFilter(cat.title)}
+              onClick={() => {
+                setFilter(cat.title);
+                setSizeFilter('All');
+                setSearch('');
+              }}
             >
               <img src={cat.img} alt={cat.title} />
               <div className="cat-label">
