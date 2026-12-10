@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  ArrowLeft,
   ArrowRight,
   ArrowUp,
   Check,
@@ -116,6 +117,8 @@ export default function Store() {
   const [search, setSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'home' | 'catalog'>('home');
+  const [viewKey, setViewKey] = useState(0);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [drawer, setDrawer] = useState(false);
   const [infoModal, setInfoModal] = useState<'size' | 'returns' | 'privacy' | 'terms' | null>(null);
@@ -241,12 +244,33 @@ export default function Store() {
     return live.filter((p) => matchesSearch(p, search));
   }, [live, search]);
 
-  const jumpToSearchResults = () => {
-    setFilter('All');
+  const openCatalog = (
+    nextFilter = 'All',
+    nextSort?: 'featured' | 'newest' | 'price-asc',
+    clearSearch = false
+  ) => {
+    setFilter(nextFilter);
     setSizeFilter('All');
+    if (nextSort) setSortBy(nextSort);
+    if (clearSearch) setSearch('');
     setSearchFocused(false);
     setMobileSearchOpen(false);
-    document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth' });
+    setMobileNav(false);
+    setViewMode('catalog');
+    setViewKey((k) => k + 1);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const openHome = () => {
+    setMobileNav(false);
+    setSearchFocused(false);
+    setViewMode('home');
+    setViewKey((k) => k + 1);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const jumpToSearchResults = () => {
+    openCatalog('All');
   };
 
   const shown = useMemo(() => {
@@ -491,41 +515,62 @@ export default function Store() {
           >
             <Menu size={22} />
           </button>
-          <a href="#top" aria-label="FASIONIK Home">
+          <a
+            href="#top"
+            aria-label="FASIONIK Home"
+            onClick={(e) => {
+              if (viewMode === 'catalog') {
+                e.preventDefault();
+                openHome();
+              }
+            }}
+          >
             <img src="/fasionik-logo.png" alt="FASIONIK" className="brand-logo" />
           </a>
           <nav className={mobileNav ? 'nb-nav open' : 'nb-nav'}>
             <a
               href="#shop"
-              onClick={() => {
-                setFilter('All');
-                setMobileNav(false);
+              onClick={(e) => {
+                e.preventDefault();
+                openCatalog('All', 'newest', true);
               }}
             >
               New Drop
             </a>
             <a
               href="#shop"
-              onClick={() => {
-                setFilter('Hoodies');
-                setMobileNav(false);
+              onClick={(e) => {
+                e.preventDefault();
+                openCatalog('Hoodies', undefined, true);
               }}
             >
               Hoodies
             </a>
             <a
               href="#shop"
-              onClick={() => {
-                setFilter('Graphic Tees');
-                setMobileNav(false);
+              onClick={(e) => {
+                e.preventDefault();
+                openCatalog('Graphic Tees', undefined, true);
               }}
             >
               Graphic Tees
             </a>
-            <a href="#collections" onClick={() => setMobileNav(false)}>
+            <a
+              href="#collections"
+              onClick={() => {
+                setViewMode('home');
+                setMobileNav(false);
+              }}
+            >
               Collections
             </a>
-            <a href="#story" onClick={() => setMobileNav(false)}>
+            <a
+              href="#story"
+              onClick={() => {
+                setViewMode('home');
+                setMobileNav(false);
+              }}
+            >
               Our Story
             </a>
           </nav>
@@ -666,6 +711,8 @@ export default function Store() {
         </div>
       )}
 
+      {viewMode === 'home' ? (
+        <div key={`home-${viewKey}`} className="nb-view-zoom">
       {/* 03 Primary Hero Carousel */}
       <section className="nb-hero">
         <div key={heroIdx} className="nb-hero-slide" style={{ background: activeSlide.bg }}>
@@ -684,9 +731,9 @@ export default function Store() {
               <a
                 href="#shop"
                 className="nb-btn-primary"
-                onClick={() => {
-                  setFilter(activeSlide.filter);
-                  setSizeFilter('All');
+                onClick={(e) => {
+                  e.preventDefault();
+                  openCatalog(activeSlide.filter, undefined, true);
                 }}
               >
                 {activeSlide.cta} <ArrowRight size={16} />
@@ -738,9 +785,9 @@ export default function Store() {
             <a
               href="#shop"
               className="nb-btn-navy"
-              onClick={() => {
-                setFilter('All');
-                setSortBy('newest');
+              onClick={(e) => {
+                e.preventDefault();
+                openCatalog('All', 'newest', true);
               }}
             >
               View all <ArrowRight size={15} />
@@ -821,7 +868,14 @@ export default function Store() {
             <h2>MOST BOUGHT</h2>
             <p>Our top-rated pieces loved across India</p>
           </div>
-          <a href="#shop" className="nb-view-all" onClick={() => setFilter('All')}>
+          <a
+            href="#shop"
+            className="nb-view-all"
+            onClick={(e) => {
+              e.preventDefault();
+              openCatalog('All', undefined, true);
+            }}
+          >
             View all
           </a>
         </div>
@@ -842,7 +896,13 @@ export default function Store() {
               <span className="nb-offer-tag">SHIPPING OFFER</span>
               <h3>Free Shipping Above ₹999</h3>
               <p>Automatically applied at checkout on all orders ₹999 and above.</p>
-              <a href="#shop" onClick={() => setFilter('All')}>
+              <a
+                href="#shop"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openCatalog('All', undefined, true);
+                }}
+              >
                 Shop collection <ArrowRight size={14} />
               </a>
             </div>
@@ -850,7 +910,13 @@ export default function Store() {
               <span className="nb-offer-tag">WINTER FLEECE</span>
               <h3>Up to ₹500 OFF on 440 GSM Hoodies</h3>
               <p>Heavyweight structured drape at launch-drop pricing.</p>
-              <a href="#shop" onClick={() => setFilter('Hoodies')}>
+              <a
+                href="#shop"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openCatalog('Hoodies', undefined, true);
+                }}
+              >
                 Shop hoodies <ArrowRight size={14} />
               </a>
             </div>
@@ -858,7 +924,13 @@ export default function Store() {
               <span className="nb-offer-tag">DROP 001</span>
               <h3>320 GSM Everyday Hoodies @ ₹1,999</h3>
               <p>Soft brushed interior made for all-day streetwear comfort.</p>
-              <a href="#shop" onClick={() => setFilter('All')}>
+              <a
+                href="#shop"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openCatalog('All', undefined, true);
+                }}
+              >
                 Explore now <ArrowRight size={14} />
               </a>
             </div>
@@ -880,10 +952,9 @@ export default function Store() {
               key={cat.id}
               href="#shop"
               className="nb-cat-card"
-              onClick={() => {
-                setFilter(cat.name);
-                setSizeFilter('All');
-                setSearch('');
+              onClick={(e) => {
+                e.preventDefault();
+                openCatalog(cat.name, undefined, true);
               }}
             >
               <div className="nb-cat-img">
@@ -910,9 +981,9 @@ export default function Store() {
               href="#shop"
               className="nb-mood-card"
               style={{ background: card.bg, color: card.fg }}
-              onClick={() => {
-                setFilter(card.filter);
-                setSizeFilter('All');
+              onClick={(e) => {
+                e.preventDefault();
+                openCatalog(card.filter, undefined, true);
               }}
             >
               <div className="nb-mood-media">
@@ -976,9 +1047,26 @@ export default function Store() {
           </div>
         </div>
       </section>
+        </div>
+      ) : (
+        <div key={`catalog-${viewKey}`} className="nb-view-zoom">
+          <div className="nb-catalog-bar">
+            <button type="button" className="nb-back-btn" onClick={openHome}>
+              <ArrowLeft size={15} /> Back to Home
+            </button>
+            <span className="eyebrow" style={{ margin: 0 }}>
+              {search.trim() ? `SEARCH: "${search.trim()}"` : `COLLECTION / ${filter.toUpperCase()}`}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* 11 Tabbed Product Grid */}
-      <section className="nb-section" id="shop">
+      <section
+        key={viewMode === 'catalog' ? `shop-${viewKey}` : 'shop-home'}
+        className={viewMode === 'catalog' ? 'nb-section nb-view-zoom' : 'nb-section'}
+        id="shop"
+      >
         <div className="nb-section-head">
           <div>
             <h2>ALL PRODUCTS ({shown.length})</h2>
