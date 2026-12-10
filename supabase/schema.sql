@@ -72,3 +72,15 @@ alter table public.users enable row level security;
 alter table public.products enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
+
+create table if not exists public.categories (
+  id text primary key,
+  name text not null unique,
+  slug text not null unique,
+  image text not null default '',
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_categories_sort on public.categories(sort_order asc);
+alter table public.categories enable row level security;

@@ -3,6 +3,12 @@ import os from 'os';
 import path from 'path';
 import crypto from 'crypto';
 import { starterProducts, type Product } from './products';
+import {
+  DEFAULT_CATEGORY_NAME,
+  inferCategoryFromName,
+  starterCategories,
+  type CategoryItem,
+} from './categories';
 import { getSupabaseAdmin } from './supabase';
 
 export type UserRole = 'customer' | 'admin';
@@ -154,10 +160,17 @@ export async function getProducts(): Promise<Product[]> {
 }
 
 export async function saveProducts(products: Product[]): Promise<Product[]> {
-  const normalized = products.map((p) => ({
-    ...p,
-    stock: Math.max(0, Number.isFinite(Number(p.stock)) ? Number(p.stock) : 0),
-  }));
+  const categories = await getCategories();
+  const normalized = products.map((p) => {
+    const rawCat = (p.category || '').trim();
+    const resolvedCat =
+      rawCat || inferCategoryFromName(p.name, categories) || DEFAULT_CATEGORY_NAME;
+    return {
+      ...p,
+      category: resolvedCat,
+      stock: Math.max(0, Number.isFinite(Number(p.stock)) ? Number(p.stock) : 0),
+    };
+  });
 
   const sb = getSupabaseAdmin();
   if (sb) {
@@ -475,4 +488,84 @@ export async function markOrderPayment(
       : o
   );
   await fs.writeFile(ORDERS_FILE, JSON.stringify(next, null, 2), 'utf8');
+}
+
+const CATEGORIES_FILE = path.join(DATA_DIR, 'categories.json');
+
+export async function getCategories(): Promise<CategoryItem[]> {
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const { data, error } = await sb
+      .from('categories')
+      .select('*')
+      .order('sort_order', { ascending: true });
+    if (!error && data) {
+      if (data.length === 0) {
+        await sb.from('categories').upsert(
+          starterCategories.map((c) => ({
+            id: c.id,
+            name: c.name,
+            slug: c.slug,
+            image: c.image,
+            sort_order: c.sortOrder,
+          }))
+        );
+        return starterCategories;
+      }
+      return data.map((row) => ({
+        id: String(row.id),
+        name: String(row.name),
+        slug: String(row.slug),
+        image: String(row.image || ''),
+        sortOrder: Number(row.sort_order || 0),
+      }));
+    }
+  }
+
+  await ensureDataDir();
+  try {
+    const raw = await fs.readFile(CATEGORIES_FILE, 'utf8');
+    return JSON.parse(raw) as CategoryItem[];
+  } catch {
+    await fs.writeFile(CATEGORIES_FILE, JSON.stringify(starterCategories, null, 2), 'utf8');
+    return starterCategories;
+  }
+}
+
+export async function saveCategories(categories: CategoryItem[]): Promise<CategoryItem[]> {
+  const normalized = categories.map((c, idx) => ({
+    id: c.id || `cat-${Date.now()}-${idx}`,
+    name: c.name.trim(),
+    slug:
+      (c.slug || c.name)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '') || `cat-${idx}`,
+    image: (c.image || '').trim(),
+    sortOrder: idx + 1,
+  }));
+
+  const sb = getSupabaseAdmin();
+  if (sb) {
+    const ids = normalized.map((c) => c.id);
+    if (ids.length) {
+      const { error } = await sb.from('categories').upsert(
+        normalized.map((c) => ({
+          id: c.id,
+          name: c.name,
+          slug: c.slug,
+          image: c.image,
+          sort_order: c.sortOrder,
+        }))
+      );
+      if (!error) {
+        await sb.from('categories').delete().not('id', 'in', `(${ids.map((id) => `"${id}"`).join(',')})`);
+        return normalized;
+      }
+    }
+  }
+
+  await ensureDataDir();
+  await fs.writeFile(CATEGORIES_FILE, JSON.stringify(normalized, null, 2), 'utf8');
+  return normalized;
 }

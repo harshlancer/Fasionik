@@ -4,6 +4,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check, LogOut, Plus, Upload, X } from 'lucide-react';
 import { isVideoUrl, type Product } from '@/lib/products';
+import {
+  DEFAULT_CATEGORY_NAME,
+  inferCategoryFromName,
+  starterCategories,
+  type CategoryItem,
+} from '@/lib/categories';
 import type { Order, OrderStatus } from '@/lib/storage';
 
 type AdminUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
@@ -31,10 +37,12 @@ export default function AdminPanel({
   initialUser = null,
   initialProducts = [],
   initialOrders = [],
+  initialCategories = starterCategories,
 }: {
   initialUser?: AdminUser | null;
   initialProducts?: Product[];
   initialOrders?: Order[];
+  initialCategories?: CategoryItem[];
 }) {
   const [user, setUser] = useState<AdminUser | null>(initialUser);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
@@ -46,10 +54,16 @@ export default function AdminPanel({
 
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
-  const [tab, setTab] = useState<'overview' | 'products' | 'orders' | 'settings'>('products');
+  const [categories, setCategories] = useState<CategoryItem[]>(
+    initialCategories.length ? initialCategories : starterCategories
+  );
+  const [tab, setTab] = useState<'overview' | 'products' | 'categories' | 'orders' | 'settings'>('products');
   const [editing, setEditing] = useState<Product | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState<Product>(blankProduct);
+  const [categoryTouched, setCategoryTouched] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
+  const [newCatImage, setNewCatImage] = useState('');
   const [imageUrlInput, setImageUrlInput] = useState('');
   const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState('');
@@ -60,9 +74,10 @@ export default function AdminPanel({
   };
 
   const loadProducts = async () => {
-    const [prodRes, ordRes] = await Promise.all([
+    const [prodRes, ordRes, catRes] = await Promise.all([
       fetch('/api/products?all=1', { cache: 'no-store' }),
       fetch('/api/orders', { cache: 'no-store' }),
+      fetch('/api/categories', { cache: 'no-store' }),
     ]);
     if (prodRes.ok) {
       const data = await prodRes.json();
@@ -71,6 +86,28 @@ export default function AdminPanel({
     if (ordRes.ok) {
       const ordData = await ordRes.json();
       setOrders(ordData.orders || []);
+    }
+    if (catRes.ok) {
+      const catData = await catRes.json();
+      if (Array.isArray(catData.categories) && catData.categories.length) {
+        setCategories(catData.categories);
+      }
+    }
+  };
+
+  const persistCategories = async (next: CategoryItem[], msg = 'Categories updated') => {
+    setCategories(next);
+    const res = await fetch('/api/categories', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ categories: next }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data.categories)) setCategories(data.categories);
+      notify(msg);
+    } else {
+      notify('Failed to save categories');
     }
   };
 
@@ -146,6 +183,7 @@ export default function AdminPanel({
   };
 
   const startForm = (p?: Product) => {
+    setCategoryTouched(Boolean(p));
     if (p) {
       setEditing(p);
       setForm({
@@ -435,6 +473,12 @@ export default function AdminPanel({
             Products ({products.length})
           </button>
           <button
+            className={tab === 'categories' ? 'selected' : ''}
+            onClick={() => setTab('categories')}
+          >
+            Categories ({categories.length})
+          </button>
+          <button
             className={tab === 'orders' ? 'selected' : ''}
             onClick={() => setTab('orders')}
           >
@@ -505,8 +549,18 @@ export default function AdminPanel({
                     <input
                       required
                       value={form.name}
-                      onChange={(e) => updateField('name', e.target.value)}
-                      placeholder="e.g. Afterglow Tee"
+                      onChange={(e) => {
+                        const nextName = e.target.value;
+                        setForm((prev) => ({
+                          ...prev,
+                          name: nextName,
+                          category:
+                            !editing && !categoryTouched
+                              ? inferCategoryFromName(nextName, categories)
+                              : prev.category,
+                        }));
+                      }}
+                      placeholder="e.g. Heavyweight Hoodie"
                     />
                   </label>
                   <label>
@@ -554,11 +608,25 @@ export default function AdminPanel({
                     />
                   </label>
                   <label>
-                    Category
-                    <input
+                    Category <small>(auto-detected from name or select)</small>
+                    <select
+                      required
                       value={form.category}
-                      onChange={(e) => updateField('category', e.target.value)}
-                    />
+                      onChange={(e) => {
+                        setCategoryTouched(true);
+                        updateField('category', e.target.value);
+                      }}
+                    >
+                      <option value="" disabled>
+                        Select a category...
+                      </option>
+                      {categories.map((c) => (
+                        <option key={c.id} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))}
+                      <option value={DEFAULT_CATEGORY_NAME}>{DEFAULT_CATEGORY_NAME}</option>
+                    </select>
                   </label>
                   <label>
                     SKU
@@ -855,6 +923,133 @@ export default function AdminPanel({
               ))}
             </div>
           </>
+        ) : tab === 'categories' ? (
+          <div className="admin-categories">
+            <div className="admin-toolbar">
+              <div>
+                <h2>Manage categories</h2>
+                <p>Add or remove storefront categories and update their cover photos.</p>
+              </div>
+            </div>
+
+            <form
+              className="product-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const trimmed = newCatName.trim();
+                if (!trimmed) return;
+                if (categories.some((c) => c.name.toLowerCase() === trimmed.toLowerCase())) {
+                  notify('Category already exists');
+                  return;
+                }
+                const next: CategoryItem[] = [
+                  ...categories,
+                  {
+                    id: `cat-${Date.now()}`,
+                    name: trimmed,
+                    slug: trimmed.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                    image:
+                      newCatImage.trim() ||
+                      'https://images.unsplash.com/photo-1523398002811-999ca8dec234?w=900',
+                    sortOrder: categories.length + 1,
+                  },
+                ];
+                setNewCatName('');
+                setNewCatImage('');
+                await persistCategories(next, `Added "${trimmed}" category`);
+              }}
+            >
+              <div className="form-grid">
+                <label>
+                  New category name
+                  <input
+                    required
+                    value={newCatName}
+                    onChange={(e) => setNewCatName(e.target.value)}
+                    placeholder="e.g. Oversized Tees, Cargo Pants"
+                  />
+                </label>
+                <label>
+                  Category image URL (or upload below)
+                  <div className="url-adder">
+                    <input
+                      value={newCatImage}
+                      onChange={(e) => setNewCatImage(e.target.value)}
+                      placeholder="https://..."
+                    />
+                    <label className="upload-btn" style={{ whiteSpace: 'nowrap' }}>
+                      <Upload size={14} /> Upload
+                      <input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        disabled={uploading}
+                        onChange={async (e) => {
+                          if (!e.target.files?.length) return;
+                          const urls = await uploadFiles(e.target.files);
+                          e.target.value = '';
+                          if (urls?.[0]) setNewCatImage(urls[0]);
+                        }}
+                      />
+                    </label>
+                  </div>
+                </label>
+              </div>
+              <div className="form-actions">
+                <button className="button button-dark" type="submit">
+                  <Plus size={16} /> Add category
+                </button>
+              </div>
+            </form>
+
+            <div className="admin-list">
+              {categories.map((c) => (
+                <div className="admin-row" key={c.id}>
+                  <img src={c.image || ''} alt={c.name} />
+                  <div className="admin-product">
+                    <b>{c.name}</b>
+                    <small>
+                      {products.filter((p) => p.category.toLowerCase() === c.name.toLowerCase()).length}{' '}
+                      product(s)
+                    </small>
+                  </div>
+                  <label className="upload-btn" style={{ padding: '7px 11px', fontSize: 10 }}>
+                    <Upload size={12} /> Change image
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      disabled={uploading}
+                      onChange={async (e) => {
+                        if (!e.target.files?.length) return;
+                        const urls = await uploadFiles(e.target.files);
+                        e.target.value = '';
+                        if (urls?.[0]) {
+                          await persistCategories(
+                            categories.map((x) => (x.id === c.id ? { ...x, image: urls[0] } : x)),
+                            `Updated ${c.name} image`
+                          );
+                        }
+                      }}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="delete"
+                    onClick={async () => {
+                      if (!confirm(`Delete category "${c.name}"?`)) return;
+                      await persistCategories(
+                        categories.filter((x) => x.id !== c.id),
+                        `Removed "${c.name}"`
+                      );
+                    }}
+                  >
+                    Delete
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
         ) : tab === 'orders' ? (
           <div className="admin-orders">
             <div className="admin-toolbar">

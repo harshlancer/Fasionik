@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { isVideoUrl, starterProducts, type Product } from '@/lib/products';
+import { starterCategories, type CategoryItem } from '@/lib/categories';
 import { money, readCart, writeCart, type CartLine } from '@/lib/cart';
 
 type CustomerUser = { id: string; name: string; email: string; role: 'customer' | 'admin' };
@@ -47,6 +48,7 @@ const COLOR_HEX: Record<string, string> = {
 
 export default function Store() {
   const [products, setProducts] = useState<Product[]>(starterProducts);
+  const [categoryItems, setCategoryItems] = useState<CategoryItem[]>(starterCategories);
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -96,13 +98,20 @@ export default function Store() {
     }
     (async () => {
       try {
-        const [prodRes, meRes] = await Promise.all([
+        const [prodRes, meRes, catRes] = await Promise.all([
           fetch('/api/products', { cache: 'no-store' }),
           fetch('/api/auth/me', { cache: 'no-store' }),
+          fetch('/api/categories', { cache: 'no-store' }),
         ]);
         if (prodRes.ok) {
           const data = await prodRes.json();
           if (Array.isArray(data.products)) setProducts(data.products);
+        }
+        if (catRes.ok) {
+          const catData = await catRes.json();
+          if (Array.isArray(catData.categories) && catData.categories.length) {
+            setCategoryItems(catData.categories);
+          }
         }
         if (meRes.ok) {
           const me = await meRes.json();
@@ -453,37 +462,20 @@ export default function Store() {
           <h2>Explore the uniform.</h2>
         </div>
         <div className="cat-grid">
-          {[
-            {
-              title: 'Graphic Tees',
-              img: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900',
-            },
-            {
-              title: 'Hoodies',
-              img: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=900',
-            },
-            {
-              title: 'Long sleeves',
-              img: 'https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=900',
-            },
-            {
-              title: 'Accessories',
-              img: 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=900',
-            },
-          ].map((cat) => (
+          {categoryItems.map((cat) => (
             <a
-              key={cat.title}
+              key={cat.id}
               href="#shop"
               className="cat-card"
               onClick={() => {
-                setFilter(cat.title);
+                setFilter(cat.name);
                 setSizeFilter('All');
                 setSearch('');
               }}
             >
-              <img src={cat.img} alt={cat.title} />
+              <img src={cat.image || ''} alt={cat.name} />
               <div className="cat-label">
-                <span>{cat.title.toUpperCase()}</span>
+                <span>{cat.name.toUpperCase()}</span>
                 <ArrowRight size={15} />
               </div>
             </a>
