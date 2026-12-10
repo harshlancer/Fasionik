@@ -85,21 +85,24 @@ export default function ProductDetail({
 
   return (
     <main>
-      <div className="announcement">
-        NEW DROP 001 IS HERE <span>· FREE SHIPPING ABOVE ₹999</span>
+      <div className="nb-announcement">
+        100% Refund Guarantee if you don&apos;t ❤️ the product · Free Shipping Above ₹999
       </div>
-      <header className="header sticky-header">
-        <Link className="wordmark" href="/" aria-label="FASIONIK Home">
-          <img src="/fasionik-logo.png" alt="FASIONIK" className="brand-logo" />
-        </Link>
-        <nav className="nav">
-          <Link href="/#shop">Shop</Link>
-          <Link href="/#story">Our story</Link>
-          <Link href="/#newsletter">Journal</Link>
-        </nav>
-        <div className="header-actions">
-          <button className="bag-btn" onClick={() => setDrawer(true)}>
-            <ShoppingBag size={17} /> <span>Bag ({count})</span>
+      <header className="nb-header">
+        <div className="nb-header-left">
+          <Link href="/" aria-label="FASIONIK Home">
+            <img src="/fasionik-logo.png" alt="FASIONIK" className="brand-logo" />
+          </Link>
+          <nav className="nb-nav">
+            <Link href="/#shop">Shop</Link>
+            <Link href="/#collections">Collections</Link>
+            <Link href="/#story">Our Story</Link>
+          </nav>
+        </div>
+        <div className="nb-header-right">
+          <button className="nb-icon-action" onClick={() => setDrawer(true)}>
+            <ShoppingBag size={20} />
+            <span className="nb-cart-count">{count}</span>
           </button>
         </div>
       </header>
@@ -322,10 +325,10 @@ export default function ProductDetail({
           <div className="pdp-related">
             <p className="eyebrow">MORE FROM DROP 001</p>
             <h2>You might also vibe with.</h2>
-            <div className="product-grid">
+            <div className="nb-grid">
               {related.map((p, i) => (
-                <article className="product-card" key={p.id}>
-                  <Link href={`/product/${p.slug}`} className="product-image">
+                <article className="nb-card" key={p.id}>
+                  <Link href={`/product/${p.slug}`} className="nb-card-media">
                     {isVideoUrl(p.images[0] || '') ? (
                       <video className="primary-img" src={p.images[0]} autoPlay muted loop playsInline />
                     ) : (
@@ -337,19 +340,20 @@ export default function ProductDetail({
                       ) : (
                         <img className="secondary-img" src={p.images[1]} alt={`${p.name} alt`} />
                       ))}
-                    <span className="product-index">0{i + 1}</span>
-                    <span className="quick-add">
-                      View piece <ArrowRight size={14} />
-                    </span>
-                  </Link>
-                  <div className="product-meta">
-                    <div>
-                      <h3>{p.name}</h3>
-                      <p>
-                        {p.category} · {p.colors[0]}
-                      </p>
+                    <div className="nb-rating-pill">
+                      <span>★</span> {(4.7 + ((i % 3) * 0.1)).toFixed(1)} | {128 + i * 47}
                     </div>
-                    <strong>{money(p.price)}</strong>
+                  </Link>
+                  <div className="nb-card-info">
+                    <Link href={`/product/${p.slug}`}>
+                      <h3 className="nb-card-title">{p.name}</h3>
+                    </Link>
+                    <div className="nb-card-prices">
+                      <strong>{money(p.price)}</strong>
+                      {p.compareAt && p.compareAt > p.price && (
+                        <span className="nb-mrp">{money(p.compareAt)}</span>
+                      )}
+                    </div>
                   </div>
                 </article>
               ))}

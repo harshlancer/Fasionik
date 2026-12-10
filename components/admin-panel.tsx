@@ -409,11 +409,11 @@ export default function AdminPanel({
 
   return (
     <main>
-      <header className="header">
-        <Link className="wordmark" href="/">
+      <header className="nb-header">
+        <Link href="/">
           <img src="/fasionik-logo.png" alt="FASIONIK" className="brand-logo" />
         </Link>
-        <div className="header-actions">
+        <div className="nb-header-right">
           <span className="admin-user-tag">Admin: {user.name}</span>
           <Link href="/" className="admin-link">
             View storefront
