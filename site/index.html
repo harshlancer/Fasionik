@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fasionik | Clothing for Men and Women</title>
+  <meta name="description" content="Shop Fasionik clothing for men and women: tees, sweatshirts, hoodies and more. Free shipping on prepaid orders, ₹100 off on UPI, Cash on Delivery available.">
+  <meta name="theme-color" content="#E50914">
+  <meta property="og:title" content="Fasionik | Clothing for Men and Women">
+  <meta property="og:description" content="Clothing for men and women. Free shipping on prepaid orders.">
+  <meta property="og:image" content="assests/hero-hoodie.webp">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="assests/logo-mark.png">
+
+  <!-- ============================================================
+       META PIXEL: PASTE YOUR FULL PIXEL CODE BELOW THIS COMMENT
+       Events Manager > Data Sources > your Pixel > Install manually > Copy code
+       (it contains your Pixel ID in the line: fbq('init', 'YOUR_PIXEL_ID'))
+
+       PageView comes with Meta's code. This page also sends, automatically:
+         InitiateCheckout  when "Order Now" opens the checkout
+         Purchase          when "Place Order" is tapped with a valid form
+       ============================================================ -->
+
+
+
+  <!-- ==================== END META PIXEL ==================== -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@400..800&display=swap" rel="stylesheet">
+  <link rel="preload" as="image" href="assests/hero-hoodie.webp" fetchpriority="high">
+
+  <style>
+    :root {
+      color-scheme: light;
+      --red: #E50914; --red-deep: #B80710; --pink: #FFC9DD; --ink: #1B0A0D; --soft: #6B5A5D; --line: #E6DDDF; --paper: #fff;
+      --display: 'Dela Gothic One', 'Arial Black', sans-serif;
+      --gut: max(16px, 3.2vw);
+    }
+    * { box-sizing: border-box; min-width: 0; }
+    html { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 500 16px/1.5 Figtree, 'Segoe UI', Arial, sans-serif; overflow-x: clip; -webkit-font-smoothing: antialiased; }
+    h1, h2, h3, p, dl, dd, ol, fieldset, legend { margin: 0; padding: 0; border: 0; }
+    h1, h2, .display { font-family: var(--display); font-weight: 400; line-height: 1.05; letter-spacing: -.02em; }
+    h2 { font-size: clamp(34px, 5vw, 64px); }
+    img { display: block; max-width: 100%; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+    button:disabled { cursor: not-allowed; }
+    a { color: inherit; }
+    [hidden] { display: none !important; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .num { font-variant-numeric: tabular-nums; }
+    :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+    .hero :focus-visible, footer :focus-visible, #confirm :focus-visible { outline-color: #fff; }
+
+    .btn { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 56px; padding: 0 30px; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 700; font-size: 17px; text-decoration: none; transition: background .2s, transform .2s; }
+    .btn:hover { background: #3A1A20; } .btn:active { transform: scale(.98); }
+    .btn.red { background: var(--red); } .btn.red:hover { background: var(--red-deep); }
+    .btn.white { background: #fff; color: var(--ink); } .btn.white:hover { background: var(--pink); }
+    .btn:disabled { background: var(--line); color: var(--soft); }
+    .chip { min-height: 44px; padding: 0 18px; border-radius: 99px; background: #F5EFF0; font-weight: 700; font-size: 15px; transition: background .15s, color .15s; }
+    .chip:hover:not(:disabled) { background: var(--pink); }
+    .chip[aria-pressed="true"] { background: var(--ink); color: #fff; }
+    .chip:disabled { opacity: .45; text-decoration: line-through; }
+    .link { min-height: 44px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+
+    /* Header */
+    #announcement { background: var(--ink); color: #fff; text-align: center; font-size: min(13px, 3.1vw); font-weight: 600; padding: 8px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    header { position: sticky; top: 0; z-index: 30; background: #fff; display: flex; align-items: center; gap: 10px 24px; height: 68px; padding: 0 var(--gut); }
+    .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; text-decoration: none; font-family: var(--display); font-size: 21px; letter-spacing: -.02em; }
+    .brand img { height: 34px; width: auto; }
+    header nav { display: flex; }
+    header nav button { min-height: 44px; padding: 0 14px; border-radius: 99px; font-weight: 700; font-size: 15px; }
+    header nav button:hover, .icon:hover { background: var(--pink); }
+    .search { position: relative; flex: 1; max-width: 460px; margin-left: auto; }
+    .search svg { position: absolute; left: 16px; top: 13px; width: 20px; height: 20px; color: var(--soft); pointer-events: none; }
+    .search input { display: block; width: 100%; height: 46px; border: 0; border-radius: 99px; background: #F5EFF0; padding: 0 16px 0 46px; font-size: 16px; }
+    .search input::placeholder { color: var(--soft); opacity: 1; }
+    .search input:focus { outline: 2px solid var(--ink); background: #fff; }
+    .icon { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+    .icon svg, .tabs svg { width: 25px; height: 25px; }
+    .count { position: absolute; top: 2px; right: 0; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px; background: var(--red); color: #fff; font-size: 13px; line-height: 19px; font-weight: 700; text-align: center; }
+    .tabs { display: none; }
+
+    /* Hero */
+    .hero { position: relative; overflow: hidden; background: linear-gradient(#E50914 45%, #F4364A); color: #fff; display: flex; flex-direction: column; min-height: clamp(540px, calc(100svh - 190px), 800px); padding: clamp(22px, 2.6vw, 40px) var(--gut) 0; }
+    #hero-title { font-size: 14vw; line-height: 1; white-space: nowrap; }
+    .hero-row { display: flex; align-items: center; justify-content: space-between; gap: 18px 40px; margin-top: clamp(20px, 3.4vw, 54px); }
+    #hero-text { max-width: 560px; font-size: clamp(16px, 1.35vw, 20px); line-height: 1.45; }
+    #hero-text strong { font-weight: 800; }
+    .hero .btn { flex: none; }
+    .rack { position: relative; flex: 1; min-height: 340px; margin: clamp(18px, 2.4vw, 36px) calc(var(--gut) * -1) 0; }
+    .rack button { position: absolute; top: calc(var(--t) * 1%); left: calc(var(--x) * 1%); width: clamp(210px, 29vw, 470px); translate: -50% 0; z-index: var(--z); transition: translate .35s cubic-bezier(.2, .8, .3, 1); }
+    .rack img { width: 100%; }
+    @media (hover: hover) { .rack button:hover { translate: -50% -22px; } }
+
+    /* Categories */
+    main > .cats { padding-bottom: 0; }
+    .cats ul { list-style: none; margin: clamp(20px, 2.4vw, 36px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 17%), 1fr)); gap: clamp(10px, 1.4vw, 22px); }
+    .cat { display: block; width: 100%; text-align: center; font-weight: 700; font-size: clamp(15px, 1.4vw, 20px); }
+    .cat span { display: block; aspect-ratio: 4/5; border-radius: 999px 999px 24px 24px; overflow: hidden; background: var(--bg); position: relative; isolation: isolate; margin-bottom: 12px; }
+    .cat img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; transition: scale .35s cubic-bezier(.2, .8, .3, 1); }
+    .cat:hover img { scale: 1.06; }
+
+    /* Shop */
+    main > section { padding: clamp(52px, 6.5vw, 100px) var(--gut); }
+    main > .hero { padding: clamp(22px, 2.6vw, 40px) var(--gut) 0; }
+    .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px 32px; }
+    .tools { display: flex; align-items: center; gap: 12px 20px; margin-top: clamp(18px, 2vw, 28px); }
+    #filters { display: flex; gap: 8px; flex: 1; overflow-x: auto; scrollbar-width: none; margin: -4px; padding: 4px; }
+    #filters .chip { flex: none; }
+    #filters i { flex: none; width: 1px; margin: 10px 4px; background: var(--line); }
+    .sort { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; flex: none; }
+    .sort select { min-height: 44px; border: 0; border-radius: 99px; background: #F5EFF0; padding: 0 14px; font-weight: 700; font-size: 16px; }
+    #found { color: var(--soft); font-size: 17px; }
+    #none { text-align: center; padding: 56px 0; } #none p { font-size: 20px; font-weight: 700; } #none .btn { margin: 18px auto 0; }
+    .like { position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; z-index: 1; }
+    .like svg { width: 22px; height: 22px; } .like:hover { color: var(--red); } .like[aria-pressed="true"] { color: var(--red); } .like[aria-pressed="true"] path { fill: currentColor; }
+    .buy .act { display: flex; gap: 10px; align-items: end; position: sticky; bottom: 0; z-index: 1; background: #fff; margin-top: 8px; padding: 0 0 max(14px, env(safe-area-inset-bottom)); } .buy .act .like { position: static; width: 56px; height: 56px; background: #F5EFF0; flex: none; }
+    .shop { container-type: inline-size; margin-top: clamp(18px, 2vw, 28px); }
+    #grid { --gap: clamp(10px, 1.4vw, 22px); --cols: 2; --w: calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols)); display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: clamp(30px, 3.4vw, 52px) var(--gap); }
+    .card { display: flex; flex-direction: column; }
+    .tile { position: relative; height: calc(var(--w) * 1.22); border-radius: clamp(16px, 1.7vw, 26px); overflow: hidden; background: var(--tint); isolation: isolate; }
+    .open { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .open:focus-visible { outline-offset: -6px; }
+    /* Product photos have white backgrounds; multiply blends them into the coloured tile */
+    .shot { mix-blend-mode: multiply; }
+    .tile .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .25s; }
+    .tile .shot + .shot { opacity: 0; }
+    .flip .shot { opacity: 0; } .tile.flip .shot + .shot { opacity: 1; }
+    .turn { position: absolute; right: 8px; bottom: 8px; width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
+    .turn svg { width: 20px; height: 20px; }
+    .tag { position: absolute; left: 12px; top: 12px; background: var(--ink); color: #fff; font-weight: 700; font-size: 13px; padding: 5px 12px; border-radius: 99px; pointer-events: none; }
+    .info { display: flex; justify-content: space-between; gap: 2px 14px; margin-top: 14px; }
+    .info h3 { font-size: clamp(16px, 1.25vw, 19px); font-weight: 700; line-height: 1.25; }
+    .info p { font-size: 14px; color: var(--soft); margin-top: 2px; }
+    .info .price { color: var(--ink); font-size: clamp(16px, 1.25vw, 19px); font-weight: 800; margin: 0; line-height: 1.25; }
+    .quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-top: auto; padding-top: 12px; }
+    .duo ~ .quick { max-width: 420px; width: 100%; }
+    .quick .chip { padding: 0; font-size: 14px; }
+    .wide2 { grid-column: span 2; }
+    @media (max-width: 899px) { .info { flex-direction: column; } .wide2 .info { flex-direction: row; } }
+    @media (min-width: 900px) { #grid { --cols: 4; } .wide2 { grid-column: auto; } .wide4 { grid-column: span 2; } }
+    @media (hover: hover) {
+      .turn { display: none; }
+      .tile:hover .shot { opacity: 0; } .tile:hover .shot + .shot { opacity: 1; } .tile:hover .shot + .shot + .shot { opacity: 0; }
+    }
+    /* Wide cards show back and front together */
+    .duo .shot, .duo .shot + .shot, .duo:hover .shot, .duo:hover .shot + .shot { opacity: 1; width: 50%; }
+    .duo .shot + .shot { left: 50%; }
+    .duo .shot + .shot + .shot, .duo .turn { display: none; }
+
+    /* Weight */
+    .weight { background: var(--pink); }
+    .weight .lead { max-width: 480px; font-size: 18px; }
+    .slabs { margin-top: clamp(26px, 3.4vw, 52px); display: grid; gap: 10px; }
+    .slab { display: block; width: 100%; text-align: left; border-radius: 18px; }
+    .slab > span { display: flex; align-items: center; justify-content: space-between; gap: 10px 24px; width: max(var(--pc), 250px); max-width: 100%; height: var(--th); padding: 0 clamp(18px, 2.4vw, 40px); border-radius: clamp(16px, 2vw, 28px); background: var(--fill); color: #fff; transition: width .35s cubic-bezier(.2, .8, .3, 1); }
+    .slab:hover > span { width: 100%; }
+    .slab .display { font-size: clamp(28px, 4.6vw, 68px); white-space: nowrap; }
+    .slab small { font-size: clamp(14px, 1.3vw, 18px); font-weight: 600; line-height: 1.35; text-align: right; }
+
+    /* How to order */
+    .how { display: grid; gap: 40px clamp(40px, 7vw, 120px); align-items: center; }
+    @media (min-width: 900px) { .how { grid-template-columns: 1.15fr 1fr; } }
+    .how ol { list-style: none; margin-top: clamp(24px, 3vw, 44px); display: grid; gap: 26px; }
+    .how h3 { font-size: 22px; font-weight: 800; line-height: 1.25; }
+    .how li p { color: var(--soft); margin-top: 4px; max-width: 52ch; font-size: 17px; }
+    .chat { background: #E9DFD3; border-radius: 28px; padding: clamp(20px, 3vw, 44px) clamp(16px, 2.6vw, 40px); }
+    .bubble { margin-left: auto; max-width: 350px; background: #D9FDD3; color: #10201A; border-radius: 16px 4px 16px 16px; padding: 14px 16px 10px; font-size: 15px; line-height: 1.5; box-shadow: 0 1px 1px rgb(0 0 0 / .14); }
+    .bubble b { font-weight: 800; } .bubble hr { border: 0; height: 8px; margin: 0; }
+    .bubble time { display: block; text-align: right; font-size: 13px; color: #4F6B5E; }
+    .chat > p { margin-top: 14px; font-size: 14px; color: #5B4F42; text-align: right; }
+
+    /* Product videos */
+    .vid { position: relative; overflow: hidden; }
+    .vid video { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .vc { position: absolute; left: 12px; top: 12px; display: flex; gap: 6px; z-index: 2; }
+    .vc button { width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--ink); display: grid; place-items: center; }
+    .vc svg { width: 20px; height: 20px; }
+    .vc .off, .vc .on > .in { display: none; } .vc .on > .off { display: block; }
+    .ads { margin-top: clamp(52px, 6.5vw, 100px); background: var(--ink); color: #fff; }
+    .ads :focus-visible { outline-color: #fff; }
+    #spots { display: flex; gap: clamp(14px, 2vw, 28px); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: clamp(22px, 2.6vw, 40px) calc(var(--gut) * -1) 0; padding: 0 var(--gut); }
+    .spot { flex: 0 0 min(340px, 76vw); scroll-snap-align: center; }
+    .spot .vid { aspect-ratio: 9/16; max-height: 600px; width: 100%; border-radius: 24px; background: #2E181D; }
+    .spot h3 { font-size: 20px; line-height: 1.25; margin-top: 16px; } .spot p { font-weight: 700; margin-top: 2px; } .spot .btn { margin-top: 14px; }
+    #spots.solo .spot { flex-basis: 100%; max-width: 1000px; }
+    @media (min-width: 700px) {
+      #spots.solo .spot { display: grid; grid-template-columns: minmax(0, 338px) 1fr; gap: 0 clamp(32px, 6vw, 90px); align-items: center; }
+      #spots.solo h3 { font: 400 clamp(32px, 4.4vw, 60px)/1.05 var(--display); letter-spacing: -.02em; margin: 0; } #spots.solo p { font-size: 24px; margin-top: 12px; } #spots.solo .btn { width: max-content; margin-top: 26px; }
+    }
+    .stage .vid { position: absolute; inset: 0; background: var(--ink); } .stage .vid video { object-fit: contain; }
+    .tag.hot { background: var(--red); }
+    .tag.film { top: auto; bottom: 12px; display: flex; align-items: center; gap: 6px; } .film svg { width: 11px; height: 11px; }
+
+    /* Feedback */
+    .fb { background: var(--pink); display: grid; gap: 34px clamp(40px, 6vw, 100px); align-items: start; }
+    @media (min-width: 900px) { .fb { grid-template-columns: 1fr 1.05fr; } }
+    .fb .lead { font-size: 18px; max-width: 46ch; margin-top: 16px; }
+    .fb form { background: #fff; border-radius: 28px; padding: clamp(20px, 2.8vw, 40px); display: grid; gap: 18px; }
+    .fb form .btn { width: 100%; }
+    .fb .err { font-size: 14px; font-weight: 600; margin-top: 5px; }
+    .rate { display: flex; flex-direction: row-reverse; justify-content: flex-end; margin-left: -6px; }
+    .rate label { width: 48px; height: 48px; display: grid; place-items: center; color: #DCCFD2; cursor: pointer; } .rate svg { width: 36px; height: 36px; }
+    .rate input:checked ~ label, .rate label:hover, .rate label:hover ~ label { color: var(--red); }
+    .rate input:focus-visible + label { outline: 3px solid var(--ink); border-radius: 12px; }
+    .ok { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; cursor: pointer; min-height: 44px; } .ok input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--ink); }
+    #reviews { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 22px; }
+    #reviews b { display: block; margin-top: 4px; } #reviews small { font-size: 14px; color: #5C3F48; }
+    .stars { display: inline-flex; color: var(--red); vertical-align: -3px; } .stars svg { width: 18px; height: 18px; } .stars .no { opacity: .22; }
+    .rated { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; font-size: 15px; }
+
+    /* Footer */
+    footer { background: var(--red); color: #fff; padding: clamp(24px, 3vw, 44px) var(--gut) 0; overflow: hidden; }
+    .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px; }
+    .foot div { display: flex; flex-wrap: wrap; gap: 4px 26px; } .foot a { display: inline-flex; align-items: center; }
+    #wordmark { font-size: 19vw; line-height: .92; white-space: nowrap; margin-top: 14px; margin-bottom: -.12em; width: max-content; }
+
+    /* Big letters are taller than their line, so keep them from covering the buttons beside them */
+    #wordmark { pointer-events: none; } .foot, .hero-row, .tools { position: relative; z-index: 1; }
+
+    /* Dialogs */
+    html:has(dialog[open]) { overflow: hidden; }
+    dialog { border: 0; padding: 0; max-width: none; max-height: none; background: #fff; color: var(--ink); }
+    dialog::backdrop { background: rgb(27 10 13 / .55); }
+    .x { width: 44px; height: 44px; border-radius: 50%; background: #F5EFF0; display: grid; place-items: center; flex: none; }
+    .x:hover { background: var(--pink); } .x svg { width: 18px; height: 18px; }
+    .bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px 12px 20px; background: #fff; }
+    .bar h2 { font-size: 24px; }
+
+    #product { margin: auto auto 0; width: 100%; height: min(94dvh, 860px); border-radius: 26px 26px 0 0; overflow: hidden; transform: translateY(40px); opacity: 0; transition: transform .3s cubic-bezier(.2, .8, .3, 1), opacity .2s, display .3s allow-discrete, overlay .3s allow-discrete; }
+    #product[open] { transform: none; opacity: 1; }
+    @starting-style { #product[open] { transform: translateY(40px); opacity: 0; } }
+    #product > .x { position: absolute; right: 12px; top: 12px; z-index: 2; background: #fff; }
+    .pv { height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+    .stage { height: 44dvh; min-height: 220px; position: relative; background: var(--tint); isolation: isolate; overflow: hidden; }
+    .stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .views { position: absolute; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; gap: 6px; }
+    .views .chip { background: #fff; } .views .chip[aria-pressed="true"] { background: var(--ink); } .views .chip[data-view="Video"][aria-pressed="true"] { background: var(--red); }
+    .buy { padding: 20px 18px 0; }
+    .buy h2 { font-size: clamp(26px, 3vw, 42px); }
+    .buy .meta { color: var(--soft); margin-top: 6px; }
+    .buy .price { font-size: 26px; font-weight: 800; margin-top: 8px; }
+    .sizehead { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-weight: 700; }
+    .err { color: var(--red-deep); }
+    .sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .sizes .chip { min-height: 52px; padding: 0; font-size: 17px; }
+    .buy .btn { width: 100%; margin-top: 14px; justify-content: space-between; }
+    .buy .btn:disabled { justify-content: center; }
+    .more { margin-top: 22px; border-bottom: 1px solid var(--line); }
+    .more details { border-top: 1px solid var(--line); }
+    .more summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; font-weight: 700; cursor: pointer; list-style: none; }
+    .more summary::-webkit-details-marker { display: none; }
+    .more summary::after { content: ''; flex: none; width: 16px; height: 16px; background: linear-gradient(currentColor, currentColor) center / 16px 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 16px no-repeat; }
+    .more [open] > summary::after { background: linear-gradient(currentColor, currentColor) center / 16px 2px no-repeat; }
+    .more .in { padding-bottom: 18px; display: grid; gap: 10px; justify-items: start; overflow-wrap: anywhere; white-space: pre-line; }
+    .more ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; } .more li b { display: block; margin-top: 2px; }
+    .more dl { display: grid; gap: 6px; } .more dl div { display: grid; grid-template-columns: 76px 1fr; gap: 12px; } .more dt { color: var(--soft); } .more dd { font-weight: 600; }
+    .twins { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .twins button { width: 78px; font-size: 13px; line-height: 1.25; font-weight: 600; text-align: left; }
+    .twins span { display: block; height: 88px; border-radius: 12px; overflow: hidden; background: var(--bg); isolation: isolate; margin-bottom: 5px; border: 2px solid transparent; } .twins [aria-pressed="true"] span { border-color: var(--ink); } .twins img { width: 100%; height: 100%; object-fit: cover; }
+    .perks { margin-top: 14px; font-size: 15px; color: var(--soft); }
+    @media (min-width: 800px) {
+      #product { margin: auto; width: min(1080px, 94vw); height: min(660px, 92dvh); border-radius: 30px; }
+      .pv { display: grid; grid-template: minmax(0, 1fr) / 1.1fr 1fr; overflow: hidden; } .stage { height: auto; }
+      .buy { padding: 44px 40px 0; overflow-y: auto; display: flex; flex-direction: column; } .buy > * { flex: none; } .buy > :first-child { margin-top: auto; } .buy .act { margin-bottom: auto; padding-bottom: 26px; }
+      .sizehead { margin-top: 28px; } .buy .btn { margin-top: 22px; }
+    }
+
+    #drawer { position: fixed; inset: 0 0 0 auto; margin: 0; width: 100%; height: 100dvh; transform: translateX(100%); transition: transform .3s cubic-bezier(.2, .8, .3, 1), display .3s allow-discrete, overlay .3s allow-discrete; }
+    @media (min-width: 640px) { #drawer { width: 480px; border-radius: 28px 0 0 28px; overflow: hidden; } }
+    #drawer[open] { transform: none; }
+    @starting-style { #drawer[open] { transform: translateX(100%); } }
+    #checkout { height: 100%; display: flex; flex-direction: column; }
+    .scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 8px 20px 26px; display: grid; gap: 26px; align-content: start; }
+    .item { display: flex; gap: 16px; align-items: center; }
+    .item > div:first-child { width: 96px; height: 112px; border-radius: 16px; overflow: hidden; background: var(--tint); isolation: isolate; flex: none; }
+    .item img { width: 100%; height: 100%; object-fit: cover; }
+    #co-name { font-weight: 700; font-size: 19px; line-height: 1.25; } #co-meta { font-size: 15px; color: var(--soft); } #co-price { font-weight: 800; margin-top: 4px; }
+    .two { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
+    .lbl { display: block; font-size: 15px; font-weight: 700; margin-bottom: 7px; }
+    #co-sizes { display: flex; gap: 6px; } #co-sizes .chip { width: 46px; padding: 0; }
+    .qty { display: flex; align-items: center; height: 44px; border-radius: 99px; background: #F5EFF0; font-weight: 700; }
+    .qty button { width: 44px; height: 44px; font-size: 22px; border-radius: 50%; } .qty button:disabled { opacity: .3; } .qty output { width: 22px; text-align: center; }
+    .pays { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .pays label { cursor: pointer; position: relative; }
+    .pays span { display: block; } .pays label > span { height: 100%; padding: 14px 16px; border-radius: 18px; background: #F5EFF0; transition: background .15s; }
+    .pays b { font-weight: 700; display: block; } .pays small { font-size: 14px; display: block; } .pays small span { display: inline; }
+    .pays input:checked + span { background: var(--ink); color: #fff; } .pays input:focus-visible + span { outline: 3px solid var(--red); outline-offset: 2px; }
+    .note { font-size: 15px; color: var(--soft); margin-top: 8px; }
+    .fields { display: grid; gap: 16px; } .fields .pc { display: grid; grid-template-columns: 2fr 3fr; gap: 12px; align-items: start; }
+    .field { display: block; width: 100%; min-height: 52px; padding: 13px 16px; font-size: 16px; background: #fff; border: 1.5px solid #A4969A; border-radius: 14px; resize: vertical; }
+    .field::placeholder { color: #85777A; }
+    .field:focus { outline: none; border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+    .field[aria-invalid="true"] { border-color: var(--red); box-shadow: inset 0 0 0 1px var(--red); }
+    .fields .err { font-size: 14px; font-weight: 600; margin-top: 5px; }
+    .sum { display: grid; gap: 7px; } .sum div { display: flex; justify-content: space-between; gap: 16px; } .sum dd { text-align: right; } .sum .t { font-weight: 800; font-size: 20px; margin-top: 4px; }
+    .pay { padding: 12px 16px max(14px, env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px rgb(27 10 13 / .08); }
+    .pay .btn { width: 100%; justify-content: space-between; }
+    #confirm { height: 100%; overflow-y: auto; background: var(--red); color: #fff; padding: 28px 22px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+    #confirm > div { margin: auto 0; padding: 24px 0; } #confirm h2 { font-size: 46px; outline: none; } #confirm > div > p { margin-top: 16px; font-size: 17px; }
+    #confirm dl { background: #fff; color: var(--ink); border-radius: 20px; padding: 20px; margin-top: 24px; }
+    #confirm .link { margin-top: 8px; min-height: 48px; }
+
+    #account { margin: auto; width: min(460px, calc(100% - 20px)); max-height: 94dvh; overflow-y: auto; border-radius: 26px; }
+    #account .x { position: absolute; right: 12px; top: 12px; }
+    .ac { padding: 26px 22px 18px; display: grid; gap: 16px; } .ac h2 { font-size: 32px; padding-right: 44px; } .ac .btn { width: 100%; } .ac .link { justify-self: center; }
+    .ac .err { font-size: 14px; font-weight: 600; margin-top: 5px; }
+    .ac details { font-size: 14px; color: var(--soft); } .ac summary { cursor: pointer; font-weight: 700; min-height: 32px; } .ac details p { margin-top: 4px; }
+    .icon b { width: 32px; height: 32px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-size: 16px; }
+    header .icon + .icon { margin-left: -18px; }
+
+    #sizes { margin: auto; width: min(600px, calc(100% - 20px)); max-height: 92dvh; overflow-y: auto; border-radius: 26px; }
+    #sizes .bar { position: sticky; top: 0; z-index: 1; }
+    .chart { padding: 6px 20px 24px; }
+    #chart-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 6px; } #chart-tabs .chip { padding: 0 4px; }
+    .chest { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; font-weight: 700; line-height: 1.3; } .chest small { display: block; font-size: 14px; font-weight: 500; color: var(--soft); } .chest .field { width: 96px; flex: none; text-align: center; font-weight: 700; }
+    #chest-result { min-height: 28px; margin-top: 8px; font-weight: 700; color: var(--red-deep); }
+    table { width: 100%; border-collapse: collapse; text-align: center; margin-top: 8px; } thead th { font-size: 13px; line-height: 1.25; color: var(--soft); padding: 8px 2px; vertical-align: bottom; }
+    tbody th, tbody td { height: 50px; padding: 0; border-top: 1px solid var(--line); } tbody th { font-weight: 800; } tbody .link { width: 100%; height: 49px; font-weight: 800; }
+    tr.on > * { background: var(--pink); border-color: transparent; } tr.on > :first-child { border-radius: 14px 0 0 14px; } tr.on > :last-child { border-radius: 0 14px 14px 0; }
+
+    @media (max-width: 1100px) { .hero { min-height: 0; } .rack { flex: none; min-height: 0; height: 37vw; } .rack button { width: 31vw; } }
+    .say { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 99px; font-weight: 700; font-size: 15px; text-decoration: none; margin: 0 -14px 0 -8px; } .say:hover { background: var(--pink); }
+    @media (max-width: 760px) { .say { display: none; } }
+    @media (max-width: 1100px) { header nav button:nth-child(n+3) { display: none; } }
+    @media (max-width: 760px) {
+      html { scroll-padding-top: 122px; }
+      header { flex-wrap: wrap; height: auto; padding-block: 8px 10px; } header nav { display: none; } header .icon { margin-left: auto; } header .icon + .icon { margin-left: 0; }
+      .search { order: 3; flex: 0 0 100%; max-width: none; }
+      .cats ul { display: flex; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gut) * -1); padding-inline: var(--gut); } .cats li { flex: 0 0 29vw; }
+      .tools { flex-direction: column; align-items: stretch; } .sort { justify-content: space-between; }
+      #filters { margin-inline: calc(var(--gut) * -1); padding-inline: var(--gut); }
+      .tabs { position: fixed; z-index: 30; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #fff; box-shadow: 0 -6px 20px rgb(27 10 13 / .09); padding-bottom: env(safe-area-inset-bottom); }
+      .tabs > * { position: relative; height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; font-weight: 700; text-decoration: none; }
+      .tabs .count { top: 5px; right: calc(50% - 24px); }
+      body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); background: var(--red); } main { background: #fff; }
+    }
+    @media (max-width: 640px) {
+      .hero { min-height: 0; } .hero-row { flex-direction: column; align-items: stretch; }
+      .rack { flex: none; height: 78vw; min-height: 0; } .rack button { width: 56vw; }
+      .slab > span { width: calc(45% + var(--pc) * .55); height: max(84px, calc(var(--thn) * .62px)); } .slab .display { font-size: 24px; }
+      .perks { font-size: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, ::backdrop { transition: none !important; } }
+  </style>
+</head>
+
+<body>
+  <p id="announcement">FREE SHIPPING ON PREPAID ORDERS | FLAT ₹100 OFF ON UPI</p>
+
+  <header>
+    <a href="#top" class="brand" aria-label="Fasionik home"><img src="assests/logo-mark.png" alt="" width="33" height="34">Fasionik</a>
+    <nav aria-label="Shop by" id="nav">
+      <button type="button" data-go="gender:Men">Men</button>
+      <button type="button" data-go="gender:Women">Women</button>
+    </nav>
+    <form class="search" role="search" id="search-form">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="M13.500 13.500L18 18"/></svg>
+      <input type="search" id="search" placeholder="Search clothes, colours" aria-label="Search products" autocomplete="off" enterkeyhint="search">
+    </form>
+    <a href="#feedback" class="say">Feedback</a>
+    <button type="button" class="icon" id="me" aria-label="Log in"></button>
+    <button type="button" class="icon" data-go="liked:yes" aria-label="Wishlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.3A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.9c0 6.300-8.500 11.200-8.500 11.200z"/></svg><span class="count num" data-liked hidden></span></button>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <h1 id="hero-title">Wear it<br>your way</h1>
+      <div class="hero-row">
+        <p id="hero-text">Tees, sweatshirts and hoodies for men and women. <strong>Easy oversized fits</strong>, solid fabric and prints worth turning around for.</p>
+        <a href="#drop" class="btn white">Shop now</a>
+      </div>
+      <div class="rack" id="rack"></div>
+    </section>
+
+    <section class="cats" id="cats">
+      <h2>Shop by category</h2>
+      <ul id="cat-list"></ul>
+    </section>
+
+    <!-- Fills itself with product videos added in admin.html. Stays hidden until there is one. -->
+    <section class="ads" id="ads" hidden>
+      <h2>See it in motion</h2>
+      <div id="spots"></div>
+    </section>
+
+    <section id="drop">
+      <div class="head">
+        <h2 id="drop-title">Shop all</h2>
+        <p id="found" class="num" aria-live="polite"></p>
+      </div>
+      <div class="tools">
+        <div id="filters" role="group" aria-label="Filter products"></div>
+        <label class="sort" for="sort">Sort by
+          <select id="sort"><option value="">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="gsm">Heaviest first</option></select>
+        </label>
+      </div>
+      <div class="shop"><div id="grid"></div></div>
+      <div id="none" hidden><p id="none-text"></p><button type="button" class="btn" id="clear">Show everything</button></div>
+      <noscript><p>Please turn on JavaScript to see products, or <a href="https://wa.me/919098776826">order on WhatsApp</a>.</p></noscript>
+    </section>
+
+    <section class="weight" id="weight">
+      <div class="head">
+        <h2>Pick your weight</h2>
+        <p class="lead">GSM is how much the fabric weighs per square metre. The higher it is, the thicker it feels. Tap one to shop it.</p>
+      </div>
+      <div class="slabs" id="slabs"></div>
+    </section>
+
+    <section class="how">
+      <div>
+        <h2>How to order</h2>
+        <ol>
+          <li><h3>Pick your size</h3><p>Most pieces are cut oversized, so take your usual size. The size chart has every measurement.</p></li>
+          <li><h3>Choose how to pay</h3><p>Save ₹<span data-upi-off>100</span> with UPI, or pay cash on delivery for a ₹<span data-cod-fee>99</span> fee.</p></li>
+          <li><h3>Confirm on WhatsApp</h3><p>Your order opens as a ready message. Hit send and we take it from there.</p></li>
+        </ol>
+      </div>
+      <div class="chat">
+        <div class="bubble num" id="sample"></div>
+        <p>Example of the message you send</p>
+      </div>
+    </section>
+
+    <section class="fb" id="feedback">
+      <div>
+        <h2>Tell us how it fits</h2>
+        <p class="lead">Loved it, or something felt off? Rate your order and tell us. Your message comes straight to us on WhatsApp.</p>
+        <ul id="reviews"></ul>
+      </div>
+      <form id="fb-form" novalidate>
+        <fieldset>
+          <legend class="lbl">Your rating</legend>
+          <div class="rate"><input type="radio" name="rating" id="r5" value="5" class="sr"><label for="r5"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500l2.900 6.100 6.600.800-4.900 4.600 1.300 6.600L12 17.300l-5.900 3.300 1.300-6.600L2.500 9.400l6.600-.800z"/></svg><span class="sr">5 stars</span></label><input type="radio" name="rating" id="r4" value="4" class="sr"><label for="r4"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500l2.900 6.100 6.600.800-4.900 4.600 1.300 6.600L12 17.300l-5.900 3.300 1.300-6.600L2.500 9.400l6.600-.800z"/></svg><span class="sr">4 stars</span></label><input type="radio" name="rating" id="r3" value="3" class="sr"><label for="r3"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500l2.900 6.100 6.600.800-4.900 4.600 1.300 6.600L12 17.300l-5.900 3.300 1.300-6.600L2.500 9.400l6.600-.800z"/></svg><span class="sr">3 stars</span></label><input type="radio" name="rating" id="r2" value="2" class="sr"><label for="r2"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500l2.900 6.100 6.600.800-4.900 4.600 1.300 6.600L12 17.300l-5.900 3.300 1.300-6.600L2.500 9.400l6.600-.800z"/></svg><span class="sr">2 stars</span></label><input type="radio" name="rating" id="r1" value="1" class="sr"><label for="r1"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500l2.900 6.100 6.600.800-4.900 4.600 1.300 6.600L12 17.300l-5.900 3.300 1.300-6.600L2.500 9.400l6.600-.800z"/></svg><span class="sr">1 star</span></label></div>
+          <p class="err" id="fb-rate-err" hidden>Tap a star to rate.</p>
+        </fieldset>
+        <div><label class="lbl" for="fb-product">Product</label><select id="fb-product" class="field"><option value="">Whole store</option></select></div>
+        <div><label class="lbl" for="fb-name">Your name</label><input id="fb-name" class="field" autocomplete="name" maxlength="60"><p class="err" id="fb-name-err" hidden>Enter your name.</p></div>
+        <div><label class="lbl" for="fb-text">Your feedback</label><textarea id="fb-text" class="field" rows="4" maxlength="500" placeholder="Fit, fabric, print, delivery"></textarea><p class="err" id="fb-text-err" hidden>Write a few words about it.</p></div>
+        <label class="ok"><input type="checkbox" id="fb-show"><span>You can show my name and feedback on this website</span></label>
+        <button class="btn">Send on WhatsApp</button>
+        <p class="note" id="fb-done" role="status" hidden>WhatsApp is open with your feedback. Press send there. <a id="fb-link" target="_blank" rel="noopener">Open it again</a></p>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot">
+      <p>© <span id="year"></span> Fasionik</p>
+      <div>
+        <button type="button" data-size-chart class="link">Size chart</button>
+        <a href="#feedback" class="link">Give feedback</a>
+        <a id="help-link" href="https://wa.me/919098776826" target="_blank" rel="noopener" class="link">Chat on WhatsApp</a>
+      </div>
+    </div>
+    <p id="wordmark" class="display" aria-hidden="true">Fasionik</p>
+  </footer>
+
+  <nav class="tabs" aria-label="Quick links">
+    <a href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5.500v-5h-5v5H4z"/></svg>Home</a>
+    <a href="#cats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"/></svg>Categories</a>
+    <button type="button" data-go="liked:yes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.3A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.9c0 6.300-8.500 11.200-8.500 11.200z"/></svg>Wishlist<span class="count num" data-liked hidden></span></button>
+    <a href="#feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.500l2.600 5.500 6 .700-4.400 4.100 1.200 6L12 16.800l-5.400 3 1.200-6L3.400 9.700l6-.700z"/></svg>Feedback</a>
+    <a id="help-tab" href="https://wa.me/919098776826" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.200-4A8 8 0 1 1 8.300 19z"/></svg>Help</a>
+  </nav>
+
+  <!-- PRODUCT VIEW -->
+  <dialog id="product" aria-labelledby="pv-name">
+    <button type="button" data-close class="x" aria-label="Close product"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button>
+    <div class="pv">
+      <div class="stage" id="pv-stage">
+        <img id="pv-img" class="shot" alt="">
+        <div id="pv-film" hidden></div>
+        <div class="views" id="pv-views" role="group" aria-label="Product view"></div>
+      </div>
+      <div class="buy">
+        <h2 id="pv-name"></h2>
+        <p class="meta" id="pv-meta"></p>
+        <p class="price num" id="pv-price"></p>
+        <div class="rated"><button type="button" class="link" id="pv-count"></button><span id="pv-rated" hidden></span></div>
+        <div id="pv-twins" hidden><p class="lbl">More like this</p><div class="twins" role="group" aria-label="Other colours and weights"></div></div>
+        <div class="sizehead"><span id="pv-label" aria-live="polite">Size</span><button type="button" class="link" id="pv-chart">Size chart</button></div>
+        <div class="sizes" id="pv-sizes" role="group" aria-label="Select size"></div>
+        <div class="more">
+          <details><summary>Description and fit</summary><div class="in" id="pv-about"></div></details>
+          <details><summary>Material and care</summary><div class="in" id="pv-care"></div></details>
+          <details><summary>Delivery and returns</summary><div class="in" id="pv-ship"></div></details>
+          <details id="pv-revs"><summary id="pv-revs-title"></summary><div class="in"><ul id="pv-revs-list"></ul><p id="pv-revs-none">No reviews yet. Bought this one? Yours can be the first.</p><button type="button" class="link" id="pv-fb">Give feedback</button></div></details>
+        </div>
+        <div class="act"><button type="button" class="btn red num" id="pv-order"></button><button type="button" class="like" id="pv-like" aria-label="Save to wishlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.3A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.9c0 6.300-8.500 11.200-8.500 11.200z"/></svg></button></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- CHECKOUT DRAWER -->
+  <dialog id="drawer" aria-labelledby="drawer-title">
+    <form id="checkout" novalidate>
+      <div class="bar">
+        <h2 id="drawer-title">Checkout</h2>
+        <button type="button" data-close class="x" aria-label="Close checkout"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button>
+      </div>
+      <div class="scroll">
+        <div class="item">
+          <div id="co-tile"><img id="co-img" alt="" class="shot"></div>
+          <div><p id="co-name"></p><p id="co-meta"></p><p id="co-price" class="num"></p></div>
+        </div>
+        <div class="two">
+          <fieldset><legend class="lbl">Size</legend><div id="co-sizes"></div></fieldset>
+          <div>
+            <p class="lbl">Quantity</p>
+            <div class="qty num">
+              <button type="button" data-qty="-1" aria-label="Decrease quantity">&minus;</button>
+              <output id="co-qty" aria-live="polite">1</output>
+              <button type="button" data-qty="1" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+        </div>
+        <fieldset>
+          <legend class="lbl">Payment mode</legend>
+          <div class="pays">
+            <label><input type="radio" name="payment" value="upi" checked class="sr"><span><b>Prepaid UPI</b><small>Save ₹<span data-upi-off></span></small></span></label>
+            <label><input type="radio" name="payment" value="cod" class="sr"><span><b>Cash on Delivery</b><small>+₹<span data-cod-fee></span> COD fee</small></span></label>
+          </div>
+          <p id="pay-note" class="note"></p>
+        </fieldset>
+        <div class="fields">
+          <div>
+            <label for="name" class="lbl">Customer name</label>
+            <input id="name" name="name" class="field" autocomplete="name" autocapitalize="words" maxlength="80" aria-describedby="name-err">
+            <p id="name-err" class="err" hidden></p>
+          </div>
+          <div>
+            <label for="phone" class="lbl">Phone number</label>
+            <input id="phone" name="phone" class="field" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10-digit mobile number" aria-describedby="phone-err">
+            <p id="phone-err" class="err" hidden></p>
+          </div>
+          <div>
+            <label for="email" class="lbl">Email (optional)</label>
+            <input id="email" name="email" class="field" type="email" inputmode="email" autocomplete="email" autocapitalize="none" maxlength="100" placeholder="you@gmail.com" aria-describedby="email-err">
+            <p id="email-err" class="err" hidden></p>
+          </div>
+          <div>
+            <label for="address" class="lbl">Full address</label>
+            <textarea id="address" name="address" class="field" rows="3" autocomplete="street-address" maxlength="300" placeholder="House/flat no., street, area, landmark" aria-describedby="address-err"></textarea>
+            <p id="address-err" class="err" hidden></p>
+          </div>
+          <div class="pc">
+            <div>
+              <label for="pincode" class="lbl">Pincode</label>
+              <input id="pincode" name="pincode" class="field" inputmode="numeric" autocomplete="postal-code" maxlength="7" aria-describedby="pincode-err">
+              <p id="pincode-err" class="err" hidden></p>
+            </div>
+            <div>
+              <label for="city" class="lbl">City</label>
+              <input id="city" name="city" class="field" autocomplete="address-level2" autocapitalize="words" maxlength="60" aria-describedby="city-err">
+              <p id="city-err" class="err" hidden></p>
+            </div>
+          </div>
+          <div>
+            <label for="state" class="lbl">State</label>
+            <select id="state" name="state" class="field" autocomplete="address-level1" aria-describedby="state-err"><option value="">Select state</option></select>
+            <p id="state-err" class="err" hidden></p>
+          </div>
+        </div>
+        <dl id="summary" class="sum num"></dl>
+      </div>
+      <div class="pay"><button type="submit" class="btn red"><span>Place order</span><span id="co-total" class="num"></span></button></div>
+    </form>
+
+    <div id="confirm" hidden>
+      <div>
+        <h2 id="confirm-title" tabindex="-1">One tap left</h2>
+        <p>Your order is ready in WhatsApp. <strong>Press send there to confirm it.</strong> If WhatsApp didn't open, use the button below.</p>
+        <dl id="confirm-details" class="sum num"></dl>
+        <p id="confirm-pay"></p>
+      </div>
+      <a id="confirm-wa" target="_blank" rel="noopener" class="btn white">Open WhatsApp</a>
+      <button type="button" data-close class="link">Keep shopping</button>
+    </div>
+  </dialog>
+
+  <!-- CUSTOMER LOGIN -->
+  <dialog id="account" aria-labelledby="ac-title">
+    <button type="button" data-close class="x" aria-label="Close login"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button>
+    <form id="ac-form" class="ac" novalidate>
+      <div><h2 id="ac-title">Welcome to Fasionik</h2><p id="ac-lead" class="note"></p></div>
+      <div><label class="lbl" for="ac-name">Your name</label><input id="ac-name" class="field" autocomplete="name" autocapitalize="words" maxlength="80" aria-describedby="ac-name-err"><p id="ac-name-err" class="err" hidden></p></div>
+      <div><label class="lbl" for="ac-email">Gmail or other email</label><input id="ac-email" class="field" type="email" inputmode="email" autocomplete="email" autocapitalize="none" maxlength="100" placeholder="you@gmail.com" aria-describedby="ac-email-err"><p id="ac-email-err" class="err" hidden></p></div>
+      <div><label class="lbl" for="ac-phone">Phone number</label><input id="ac-phone" class="field" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="10-digit mobile number" aria-describedby="ac-phone-err"><p id="ac-phone-err" class="err" hidden></p></div>
+      <label class="ok"><input type="checkbox" id="ac-offers"><span>Send me new arrivals and offers on WhatsApp or email</span></label>
+      <button class="btn red" id="ac-save">Continue</button>
+      <button type="button" class="link" id="ac-skip"></button>
+      <details><summary>How we use your details</summary><p>We keep your name, email, phone and orders, with the delivery address, in our own customer list to handle your orders. Offers are sent only if you tick the box. To see, correct or delete your details, <a id="ac-help" target="_blank" rel="noopener">message us on WhatsApp</a>.</p></details>
+    </form>
+  </dialog>
+
+  <!-- SIZE CHART -->
+  <dialog id="sizes" aria-labelledby="sizes-title">
+    <div class="bar">
+      <h2 id="sizes-title">Size chart</h2>
+      <button type="button" data-close class="x" aria-label="Close size chart"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button>
+    </div>
+    <div class="chart">
+      <div id="chart-tabs" role="group" aria-label="Garment type"></div>
+      <div class="chest" id="finder">
+        <label for="chest">Your chest, in inches<small>Measure around the fullest part</small></label>
+        <input id="chest" type="number" inputmode="decimal" min="28" max="60" step="0.5" placeholder="38" class="field">
+      </div>
+      <p id="chest-result" aria-live="polite"></p>
+      <table class="num">
+        <caption class="sr">Garment measurements in inches</caption>
+        <thead><tr id="chart-head"></tr></thead>
+        <tbody id="chart-body"></tbody>
+      </table>
+      <p class="note" id="chart-note">All measurements in inches. "Garment chest" is the full round of the piece, with oversized room built in. Want a closer fit? Go one size down.</p>
+    </div>
+  </dialog>
+
+<script src="store-data.js"></script>
+<script>
+/* ================================================================
+   Products, prices, settings and size chart live in store-data.js.
+   Open admin.html to change them.
+   ================================================================ */
+const STORE    = window.STORE;
+const ASSETS   = 'assests/';                              // product image folder
+const CONFIG   = STORE.settings;
+const PRODUCTS = STORE.products.filter(p => p.visible);
+const FITS     = STORE.fits;                              // body chest, inches
+const CHART    = STORE.chart;                             // garment chest, length, shoulder, sleeve
+const COLS     = t => STORE.chartCols?.[t] || ['Garment chest', 'Length', 'Shoulder', 'Sleeve'];
+const isTop    = t => COLS(t)[0] === 'Garment chest';
+const SIZES    = ['S', 'M', 'L', 'XL'];
+
+// Tile colour behind each garment colour. Colours not listed here get the grey.
+const TINTS = { black: '#FFE9E9', navy: '#DDECFB', white: '#EDEFF4', brown: '#F8ECE5', cream: '#F4F3F1', pink: '#FFEBF3', olive: '#EEF3DA', grey: '#F4F1EA', red: '#FFECEA', green: '#E9F4E4', blue: '#E2EFFB', maroon: '#FFE7EF', beige: '#F4F3F1' };
+const tint = p => TINTS[p.color.trim().toLowerCase()] || '#F3F0F1';
+
+// Clothes in the hero: product id, cut-out photo, position (x and top in %), layer
+const RACK = [
+  ['enjoy-320',       'hero-pink.webp',   9, 16, 1],
+  ['notyourbaby-440', 'hero-navy.webp',  91, 16, 1],
+  ['tee-240',         'hero-tee.webp',   29,  9, 2],
+  ['peace-sweat-320', 'hero-sweatshirt.webp', 71, 9, 2],
+  ['shanti-440',      'hero-hoodie.webp', 50, 0, 3]
+];
+
+const STATES = ['Andaman and Nicobar Islands','Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chandigarh','Chhattisgarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir','Jharkhand','Karnataka','Kerala','Ladakh','Lakshadweep','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Puducherry','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal'];
+
+/* ================================================================
+   Helpers
+   ================================================================ */
+const $  = (s, root = document) => root.querySelector(s);
+const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+const inr = n => '₹' + n.toLocaleString('en-IN');
+const img = file => ASSETS + encodeURIComponent(file);
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const byId = id => PRODUCTS.find(p => p.id === id);
+const forWhom = p => p.gender === 'Unisex' ? 'Unisex' : `${p.gender}'s`;
+const meta = p => [forWhom(p), p.gsm && `${p.gsm} GSM`, p.color].filter(Boolean).join(' · ');
+const details = p => [`${forWhom(p)} ${p.type}`, p.gsm && `${p.gsm} GSM`, p.color].filter(Boolean).join(', ');
+const inStock = (p, size) => !p.soldOut.includes(size);
+const available = p => SIZES.some(s => inStock(p, s));
+const press = (btn, on) => btn.setAttribute('aria-pressed', on);
+
+// Sends events to Meta only if your pixel code has been pasted in <head>
+function track(event, data, opts) { if (typeof window.fbq === 'function') window.fbq('track', event, data, opts); }
+
+const chosen = {};          // product id -> picked size
+let order = null;           // { product, size, qty }
+
+/* ================================================================
+   Dialogs. The phone's Back button closes them instead of leaving the site.
+   ================================================================ */
+if (history.state) history.replaceState(null, '');
+const dialogs = $$('dialog');
+function openDialog(d) {
+  if (d.open) return;
+  d.showModal();
+  history.pushState({ dialog: d.id }, '');
+}
+dialogs.forEach(d => {
+  d.addEventListener('close', () => { if (history.state?.dialog === d.id) history.back(); });
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+});
+addEventListener('popstate', () => {
+  const current = history.state?.dialog;
+  // Going back from checkout or the size chart keeps the product open underneath
+  dialogs.forEach(d => { if (d.open && d.id !== current) d.close(); });
+  if (current && !document.getElementById(current)?.open) history.back();
+});
+
+/* ================================================================
+   Product videos. Muted and looping, they play only while on screen.
+   ================================================================ */
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const filmBox = p => `<div class="vid"><video src="${img(p.video)}" muted loop playsinline preload="metadata" aria-label="Video of ${esc(p.name)}"></video>
+  <div class="vc">
+    <button type="button" data-film="play" aria-label="Play or pause"><svg class="in" viewBox="0 0 20 20" fill="currentColor"><path d="M5 3l12 7-12 7z"/></svg><svg class="off" viewBox="0 0 20 20" fill="currentColor"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button>
+    <button type="button" data-film="sound" aria-label="Sound on or off"><svg class="in" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8v4h3l4 4V4L6 8zM13.500 8l4 4M17.500 8l-4 4"/></svg><svg class="off" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8v4h3l4 4V4L6 8zM13.500 7.500a4 4 0 0 1 0 5M16 5a7.500 7.500 0 0 1 0 10"/></svg></button>
+  </div></div>`;
+const watcher = new IntersectionObserver(list => list.forEach(({ target: v, isIntersecting }) => {
+  if (!isIntersecting) v.pause();
+  else if (!calm && !v.dataset.stopped) v.play().catch(() => {});
+}), { threshold: .5 });
+function startFilms(root) {
+  $$('video', root).forEach(v => {
+    const [play, sound] = $$('.vc button', v.parentElement);
+    v.onplay = v.onpause = () => play.classList.toggle('on', !v.paused);
+    v.onvolumechange = () => sound.classList.toggle('on', !v.muted);
+    watcher.observe(v);
+  });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-film]');
+  if (!b) return;
+  const v = $('video', b.closest('.vid'));
+  if (b.dataset.film === 'sound') {
+    const on = v.muted;
+    $$('video').forEach(o => o.muted = true);     // only one video is heard at a time
+    v.muted = !on;
+  } else if (v.paused) { delete v.dataset.stopped; v.play().catch(() => {}); }
+  else { v.dataset.stopped = 1; v.pause(); }
+});
+const films = PRODUCTS.filter(p => p.video);
+$('#ads').hidden = !films.length;
+$('#spots').classList.toggle('solo', films.length === 1);
+$('#spots').innerHTML = films.map(p => `<article class="spot">${filmBox(p)}<div><h3>${esc(p.name)}</h3><p class="num">${inr(p.price)}</p><button type="button" class="btn white" data-open="${esc(p.id)}">Shop this</button></div></article>`).join('');
+startFilms($('#spots'));
+
+/* ================================================================
+   Hero
+   ================================================================ */
+const titleLines = CONFIG.heroTitle.split('\n').map(esc);
+const phone = matchMedia('(max-width: 640px)');
+// Grows a line of text until it fills the page width
+function fit(el, max) {
+  el.style.width = 'max-content'; el.style.fontSize = '100px';
+  const room = document.documentElement.clientWidth - 2 * parseFloat(getComputedStyle(el.parentElement).paddingLeft);
+  el.style.fontSize = Math.min(max, 100 * room / el.offsetWidth) + 'px';
+}
+function layoutType() {
+  $('#hero-title').innerHTML = titleLines.join(phone.matches ? '<br>' : ' ');
+  fit($('#hero-title'), 210);
+  fit($('#wordmark'), 600);
+}
+layoutType();
+addEventListener('resize', layoutType);
+document.fonts?.ready.then(layoutType);
+
+const rack = RACK.filter(([id]) => byId(id));
+$('#rack').innerHTML = (rack.length ? rack : RACK).map(([id, file, x, t, z]) => {
+  const p = byId(id);
+  return `<button type="button" style="--x:${x};--t:${t};--z:${z}" ${p ? `data-open="${id}" aria-label="View ${esc(p.name)}, ${esc(p.color)}"` : 'tabindex="-1" aria-hidden="true"'}><img src="${img(file)}" alt=""></button>`;
+}).join('');
+
+/* ================================================================
+   Product grid
+   ================================================================ */
+const TYPE_NAMES = { 'T-Shirt': 'Tees' };
+const typeName = t => TYPE_NAMES[t] || (/s$/i.test(t) ? t : t + 's');
+const weights = [...new Set(PRODUCTS.map(p => p.gsm).filter(Boolean))].sort((a, b) => b - a);
+const types = [...new Set(PRODUCTS.map(p => p.type))];
+
+// Wishlist is kept on the customer's own phone or computer
+let liked = new Set();
+try { liked = new Set(JSON.parse(localStorage.getItem('fasionik-wishlist') || '[]').filter(byId)); } catch {}
+const heart = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.3A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.9c0 6.300-8.500 11.200-8.500 11.200z"/></svg>';
+
+const TESTS = {
+  gender: (p, v) => p.gender === v || p.gender === 'Unisex',
+  type:   (p, v) => p.type === v,
+  gsm:    (p, v) => p.gsm === Number(v),
+  label:  (p, v) => p.label === v,
+  liked:  p => liked.has(p.id),
+  // Every word typed must start a word in the product, so "men" does not match "women"
+  search: (p, v) => {
+    const words = `${p.name} ${p.color} ${p.gsm ? `${p.gsm} gsm ${p.gsm}gsm` : ''} ${forWhom(p)} ${p.type} ${typeName(p.type)} ${p.type === 'T-Shirt' ? 'tshirts' : ''} ${p.gender === 'Unisex' ? 'men women' : ''}`.toLowerCase().replace(/'/g, '').split(/[^a-z0-9]+/);
+    return v.toLowerCase().replace(/'/g, '').split(/[^a-z0-9]+/).filter(Boolean).every(q => words.some(w => w.startsWith(q)));
+  }
+};
+let active = {};            // e.g. { gender: 'Men', gsm: '440' }
+
+const chip = (key, val, label) => `<button type="button" class="chip" data-key="${key}" data-val="${esc(val)}">${esc(label)}</button>`;
+const genders = ['Men', 'Women'].filter(g => PRODUCTS.some(p => TESTS.gender(p, g)));
+const labels = [...new Set(PRODUCTS.map(p => p.label).filter(Boolean))];
+$('#filters').innerHTML = '<button type="button" class="chip" data-key="">All</button>' + labels.map(l => chip('label', l, l)).join('') +
+  genders.map(g => chip('gender', g, g)).join('') + '<i></i>' + types.map(t => chip('type', t, typeName(t))).join('') + '<i></i>' +
+  weights.map(g => chip('gsm', g, g + ' GSM')).join('');
+
+$('#nav').insertAdjacentHTML('beforeend', types.slice(0, 5).map(t => `<button type="button" data-go="type:${esc(t)}">${esc(typeName(t))}</button>`).join(''));
+
+// Category tiles use the first product of each kind as their photo
+// Strong colours go only behind dark garments, so light ones keep their true colour
+const CAT_BG = ['#FFC9DD', '#CBE3FA', '#FFD9A8', '#DDE8A6', '#FFB9B3'];
+const usedPhotos = new Set();
+$('#cat-list').innerHTML = [...genders.map(g => ['gender', g, g]), ...types.map(t => ['type', t, typeName(t)])].map(([k, v, label], i) => {
+  const all = PRODUCTS.filter(p => TESTS[k](p, v)), p = all.find(p => !usedPhotos.has(p.id)) || all[0];
+  usedPhotos.add(p.id);
+  return `<li><button type="button" class="cat" data-go="${k}:${esc(v)}"><span style="--bg:${/^(black|navy)$/i.test(p.color.trim()) ? CAT_BG[i % CAT_BG.length] : tint(p)}"><img src="${img(Object.values(p.views)[0])}" alt="" loading="lazy"></span>${esc(label)}</button></li>`;
+}).join('');
+
+$('#grid').innerHTML = PRODUCTS.map(p => {
+  const views = Object.keys(p.views);
+  return `
+  <article class="card" data-id="${esc(p.id)}" style="--tint:${tint(p)}">
+    <div class="tile">
+      <button type="button" class="open" data-open="${esc(p.id)}" aria-label="View ${esc(p.name)}, ${esc(p.color)}">
+        ${views.map(v => `<img class="shot" src="${img(p.views[v])}" alt="" width="886" height="886" loading="lazy">`).join('')}
+      </button>
+      ${available(p) ? (p.label ? `<span class="tag hot">${esc(p.label)}</span>` : '') : '<span class="tag">Sold out</span>'}
+      ${p.video ? '<span class="tag film"><svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2 0l10 6-10 6z"/></svg>Video</span>' : ''}
+      <button type="button" class="like" data-like="${esc(p.id)}" aria-label="Save ${esc(p.name)} to wishlist">${heart}</button>
+      <button type="button" class="turn" data-turn aria-label="Turn around"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h13l-3.5-4M17 12H4l3.5 4"/></svg></button>
+    </div>
+    <div class="info">
+      <div><h3>${esc(p.name)}</h3><p>${esc(meta(p))}</p></div>
+      <p class="price num">${inr(p.price)}</p>
+    </div>
+    <div class="quick" role="group" aria-label="Pick a size for ${esc(p.name)}">
+      ${SIZES.map(s => `<button type="button" class="chip" data-open="${esc(p.id)}" data-size="${s}" ${inStock(p, s) ? '' : 'disabled'}>${s}</button>`).join('')}
+    </div>
+  </article>`;
+}).join('');
+
+const SORTS = { low: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, gsm: (a, b) => (b.gsm || 0) - (a.gsm || 0) };
+const cardOf = p => $(`[data-id="${CSS.escape(p.id)}"]`);
+function showProducts() {
+  const keys = Object.keys(active);
+  $$('#filters .chip').forEach(b => press(b, b.dataset.key ? active[b.dataset.key] === b.dataset.val : !keys.length));
+  const shown = PRODUCTS.filter(p => keys.every(k => TESTS[k](p, active[k])));
+  if (SORTS[$('#sort').value]) shown.sort(SORTS[$('#sort').value]);
+  PRODUCTS.forEach(p => { const c = cardOf(p); c.hidden = true; c.classList.remove('wide2', 'wide4'); });
+  const cards = shown.map(p => { const c = cardOf(p); c.hidden = false; $('#grid').append(c); return c; });
+  // Some cards go double width so every row is full
+  const n = cards.length, gaps = (4 - n % 4) % 4;
+  [[], [0], [0, n >= 6 ? 5 : 1], [0, 3, 4]][gaps].forEach(i => cards[i]?.classList.add('wide4'));
+  if (n % 2) cards[0].classList.add('wide2');
+  markWide();
+  $('#drop-title').textContent = active.liked ? 'Your wishlist' : 'Shop all';
+  $('#found').textContent = `${n} ${n === 1 ? 'style' : 'styles'}`;
+  $('#none').hidden = n > 0;
+  $('#none-text').textContent = active.liked && keys.length === 1 ? 'Nothing saved yet. Tap the heart on anything you like.' : 'Nothing matches that. Try fewer filters or another word.';
+}
+function go(filter) {       // start fresh with one filter and jump to the products
+  active = filter; $('#search').value = '';
+  showProducts();
+  $('#drop').scrollIntoView();
+}
+function paintLikes() {
+  $$('[data-like]').forEach(b => press(b, liked.has(b.dataset.like)));
+  $$('[data-liked]').forEach(c => { c.textContent = liked.size; c.hidden = !liked.size; });
+}
+document.addEventListener('click', e => {
+  const l = e.target.closest('[data-like]');
+  if (l) {
+    const id = l.dataset.like;
+    liked.has(id) ? liked.delete(id) : liked.add(id);
+    try { localStorage.setItem('fasionik-wishlist', JSON.stringify([...liked])); } catch {}
+    paintLikes();
+    if (active.liked) showProducts();
+    return;
+  }
+  const b = e.target.closest('[data-go]');
+  if (b) { const [k, v] = b.dataset.go.split(':'); go({ [k]: v }); }
+});
+const desktop = matchMedia('(min-width: 900px)');
+function markWide() {
+  $$('.card').forEach(c => $('.tile', c).classList.toggle('duo', c.classList.contains(desktop.matches ? 'wide4' : 'wide2')));
+}
+desktop.addEventListener('change', markWide);
+showProducts();
+paintLikes();
+$('#filters').addEventListener('click', e => {
+  const b = e.target.closest('.chip');
+  if (!b) return;
+  const { key, val } = b.dataset;
+  if (!key) { active = {}; $('#search').value = ''; }
+  else if (active[key] === val) delete active[key];
+  else active[key] = val;
+  showProducts();
+});
+$('#sort').addEventListener('change', showProducts);
+$('#clear').addEventListener('click', () => go({}));
+$('#search').addEventListener('input', e => {
+  const q = e.target.value.trim();
+  if (q) active.search = q; else delete active.search;
+  delete active.liked;
+  showProducts();
+  if (q) $('#drop').scrollIntoView({ behavior: 'instant' });
+});
+$('#search-form').addEventListener('submit', e => { e.preventDefault(); $('#search').blur(); $('#drop').scrollIntoView(); });
+$('#grid').addEventListener('click', e => { const b = e.target.closest('[data-turn]'); if (b) b.parentElement.classList.toggle('flip'); });
+
+/* ================================================================
+   Fabric weights. Bar length and thickness follow the GSM.
+   ================================================================ */
+const FILLS = ['#B80710', '#E50914', '#D6246E', '#A81C58'];
+$('#weight').hidden = weights.length < 2;
+$('#slabs').innerHTML = weights.map((g, i) => {
+  const items = PRODUCTS.filter(p => p.gsm === g);
+  const kinds = [...new Set(items.map(p => typeName(p.type)))].join(', ');
+  return `<button type="button" class="slab" data-go="gsm:${g}"><span style="--pc:${g / weights[0] * 100}%;--th:${g * .42}px;--thn:${g * .42};--fill:${FILLS[i % FILLS.length]}">
+    <span class="display">${g} GSM</span><small>${esc(kinds)}<br>from ${inr(Math.min(...items.map(p => p.price)))}</small></span></button>`;
+}).join('');
+/* ================================================================
+   Feedback. The form opens WhatsApp; the reviews shown here are the
+   ones added in admin.html > Feedback.
+   ================================================================ */
+const REVIEWS = (STORE.reviews || []).filter(r => r.visible);
+const reviewsFor = id => REVIEWS.filter(r => r.product === id);
+const STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500l2.900 6.100 6.600.800-4.900 4.600 1.300 6.600L12 17.300l-5.900 3.300 1.300-6.600L2.500 9.400l6.600-.800z"/></svg>';
+const stars = n => `<span class="stars" role="img" aria-label="${n} out of 5 stars">${[1, 2, 3, 4, 5].map(i => i <= n ? STAR : STAR.replace('<svg', '<svg class="no"')).join('')}</span>`;
+
+/* ================================================================
+   Product view
+   ================================================================ */
+let viewing = null, view = '';
+function stopFilm() {
+  const v = $('#pv-film video');
+  if (v) { watcher.unobserve(v); v.pause(); }
+  $('#pv-film').innerHTML = ''; $('#pv-film').hidden = true;
+}
+$('#product').addEventListener('close', stopFilm);
+function renderProduct() {
+  const p = viewing, size = chosen[p.id];
+  $('#pv-stage').style.setProperty('--tint', tint(p));
+  const film = view === 'Video';
+  if (film && $('#pv-film').hidden) { $('#pv-film').innerHTML = filmBox(p); startFilms($('#pv-film')); }
+  if (!film) stopFilm();
+  $('#pv-film').hidden = !film; $('#pv-img').hidden = film;
+  if (!film && p.views[view]) $('#pv-img').src = img(p.views[view]);
+  $('#pv-img').alt = `${p.name}, ${p.color}, ${view.toLowerCase()}`;
+  $('#pv-name').textContent = p.name;
+  $('#pv-meta').textContent = meta(p);
+  $('#pv-price').textContent = inr(p.price);
+  $$('#pv-views button').forEach(b => press(b, b.dataset.view === view));
+  $$('#pv-sizes button').forEach(b => press(b, b.dataset.pick === size));
+  if (size) { $('#pv-label').textContent = `Size ${size}`; $('#pv-label').classList.remove('err'); }
+}
+function openProduct(id, size) {
+  const p = viewing = byId(id);
+  view = Object.keys(p.views)[0];
+  stopFilm();
+  const lines = list => list.filter(Boolean).map(t => `<p>${t}</p>`).join('');
+  const facts = list => { const on = list.filter(f => f[1]); return on.length ? `<dl>${on.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''; };
+  const ask = text => `<a href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(`Hi Fasionik, I have a question about ${p.name} (${p.color}).`)}" target="_blank" rel="noopener">${text}</a>`;
+  $('#pv-about').innerHTML = lines([p.desc && esc(p.desc)]) + facts([['Fit', p.fit], ['Colour', p.color], ['For', forWhom(p)]]);
+  $('#pv-care').innerHTML = facts([['Material', p.fabric || (p.gsm ? `${p.gsm} GSM` : '')]]) + lines([esc(p.care || CONFIG.care || '')]) || lines([ask('Ask us on WhatsApp about the fabric')]);
+  $('#pv-ship').innerHTML = lines([
+    CONFIG.deliveryTime ? `<b>Delivery time:</b> ${esc(CONFIG.deliveryTime)}` : `<b>Delivery time:</b> ${ask('ask us on WhatsApp')} with your pincode.`,
+    `Free shipping on prepaid UPI orders, plus ${inr(CONFIG.upiDiscount)} off. Cash on delivery adds a ${inr(CONFIG.codFee)} fee.`,
+    CONFIG.returns ? `<b>Returns:</b> ${esc(CONFIG.returns)}` : `<b>Returns and exchanges:</b> please ${ask('ask us on WhatsApp')} before you order.`
+  ]);
+  $$('.more details').forEach((d, i) => d.open = i === 0);
+
+  // Same design in another colour or weight
+  const twins = PRODUCTS.filter(q => q.name === p.name && q.type === p.type);
+  $('#pv-twins').hidden = twins.length < 2;
+  $('#pv-twins .twins').innerHTML = twins.length < 2 ? '' : twins.map(q => `<button type="button" data-open="${esc(q.id)}" aria-pressed="${q === p}" style="--bg:${tint(q)}"><span><img class="shot" src="${img(Object.values(q.views)[0])}" alt=""></span>${esc(q.color)}${q.gsm ? `, ${q.gsm} GSM` : ''}</button>`).join('');
+  const rated = reviewsFor(p.id);
+  $('#pv-rated').hidden = !rated.length;
+  $('#pv-count').textContent = $('#pv-revs-title').textContent = `Reviews (${rated.length})`;
+  $('#pv-revs-none').hidden = rated.length > 0;
+  $('#pv-revs-list').innerHTML = rated.map(r => `<li>${stars(r.rating)}<p>${esc(r.text)}</p><b>${esc(r.name)}</b></li>`).join('');
+  if (rated.length) {
+    const avg = rated.reduce((t, r) => t + r.rating, 0) / rated.length;
+    $('#pv-rated').innerHTML = `${stars(Math.round(avg))} ${avg.toFixed(1)}`;
+  }
+  if (size) chosen[id] = size;
+  $('#pv-label').textContent = 'Size'; $('#pv-label').classList.remove('err');
+  $('#pv-views').innerHTML = [...Object.keys(p.views), ...(p.video ? ['Video'] : [])].map(v => `<button type="button" class="chip" data-view="${v}">${v}</button>`).join('');
+  $('#pv-sizes').innerHTML = SIZES.map(s => `<button type="button" class="chip" data-pick="${s}" ${inStock(p, s) ? '' : 'disabled'}>${s}</button>`).join('');
+  $('#pv-like').dataset.like = p.id; paintLikes();
+  $('#pv-order').disabled = !available(p);
+  $('#pv-order').innerHTML = available(p) ? `<span>Order now</span><span>${inr(p.price)}</span>` : 'Sold out';
+  renderProduct();
+  openDialog($('#product'));
+  $('.pv').scrollTop = $('.buy').scrollTop = 0;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-open]');
+  if (b) openProduct(b.dataset.open, b.dataset.size);
+});
+$('#pv-views').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) { view = b.dataset.view; renderProduct(); } });
+$('#pv-sizes').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) { chosen[viewing.id] = b.dataset.pick; renderProduct(); } });
+$('#pv-chart').addEventListener('click', () => openChart(viewing));
+$('#pv-count').addEventListener('click', () => { $('#pv-revs').open = true; $('#pv-revs').scrollIntoView({ block: 'center', behavior: 'smooth' }); });
+$('#pv-order').addEventListener('click', () => {
+  if (!chosen[viewing.id]) {
+    $('#pv-label').textContent = 'Pick a size first'; $('#pv-label').classList.add('err');
+    $('#pv-sizes button:not(:disabled)').focus();
+    return;
+  }
+  openCheckout(viewing.id);
+});
+
+/* ================================================================
+   Feedback UI bindings
+   ================================================================ */
+$('#reviews').hidden = !REVIEWS.length;
+$('#reviews').innerHTML = REVIEWS.slice(0, 6).map(r => {
+  const p = byId(r.product);
+  return `<li>${stars(r.rating)}<p>${esc(r.text)}</p><b>${esc(r.name)}</b>${p ? `<small>${esc(p.name)}, ${esc(p.color)}</small>` : ''}</li>`;
+}).join('');
+$('#fb-product').insertAdjacentHTML('beforeend', PRODUCTS.map(p => `<option value="${esc(p.id)}">${esc(p.name)}, ${esc(p.color)}${p.gsm ? ` (${p.gsm} GSM)` : ''}</option>`).join(''));
+
+const fbForm = $('#fb-form');
+const FB_CHECKS = [
+  ['#fb-rate-err', () => fbForm.rating.value !== '', '#r5'],
+  ['#fb-name-err', () => $('#fb-name').value.trim().length >= 2, '#fb-name'],
+  ['#fb-text-err', () => $('#fb-text').value.trim().length >= 3, '#fb-text']
+];
+fbForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const bad = FB_CHECKS.filter(([err, ok]) => !($(err).hidden = ok()));
+  if (bad.length) { $(bad[0][2]).focus(); return; }
+  const p = byId($('#fb-product').value), n = Number(fbForm.rating.value);
+  const url = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent([
+    '*FEEDBACK: FASIONIK*',
+    `Rating: ${'★'.repeat(n)}${'☆'.repeat(5 - n)} (${n}/5)`,
+    `Product: ${p ? `${p.name}, ${p.color}` : 'Whole store'}`,
+    `Name: ${$('#fb-name').value.trim()}`,
+    '',
+    $('#fb-text').value.trim(),
+    '',
+    `Show on website: ${$('#fb-show').checked ? 'Yes' : 'No'}`
+  ].join('\n'))}`;
+  $('#fb-link').href = url;
+  $('#fb-done').hidden = false;
+  window.open(url, '_blank', 'noopener');
+});
+fbForm.addEventListener('input', () => FB_CHECKS.forEach(([err, ok]) => { if (!$(err).hidden) $(err).hidden = ok(); }));
+$('#pv-fb').addEventListener('click', () => {
+  $('#fb-product').value = viewing.id;
+  addEventListener('popstate', () => setTimeout(() => $('#feedback').scrollIntoView(), 60), { once: true });
+  $('#product').close();
+});
+
+/* ================================================================
+   Customers. Details stay on the customer's device to fill checkout, and
+   go to your Google Sheet when it is connected in admin.html > Orders and customers.
+   There is no password, so the site never shows saved data from the Sheet.
+   ================================================================ */
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem('fasionik-' + k)); } catch { return null; } },
+  set(k, v) { try { v === null ? localStorage.removeItem('fasionik-' + k) : localStorage.setItem('fasionik-' + k, JSON.stringify(v)); } catch {} }
+};
+let customer = store.get('customer');
+
+// Anything that could not be sent waits here and is tried again on the next visit
+let sending = false;
+function sendToSheet(data) {
+  if (data) store.set('waiting', [...(store.get('waiting') || []), data].slice(-20));
+  flush();
+}
+async function flush() {
+  if (sending || !CONFIG.sheetUrl) return;
+  sending = true;
+  try {
+    for (let list; (list = store.get('waiting') || []).length;) {
+      // Plain text keeps the request simple enough for Google Apps Script
+      const res = await fetch(CONFIG.sheetUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(list[0]), keepalive: true });
+      if (!(await res.json()).ok) throw new Error('not saved');
+      store.set('waiting', (store.get('waiting') || []).slice(1));
+    }
+  } catch {} finally { sending = false; }
+}
+flush();
+
+function paintMe() {
+  $('#me').innerHTML = customer ? `<b>${esc([...customer.name][0].toUpperCase())}</b>` : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20.500c1-4 4-6 8-6s7 2 8 6"/></svg>';
+  $('#me').setAttribute('aria-label', customer ? `Your details, ${customer.name}` : 'Log in');
+}
+paintMe();
+const AC = { name: '#ac-name', email: '#ac-email', phone: '#ac-phone' };
+function openAccount() {
+  $('#ac-title').textContent = customer ? `Hi, ${customer.name.split(' ')[0]}` : 'Welcome to Fasionik';
+  $('#ac-lead').textContent = customer ? 'Change your details here. Checkout uses them too.' : 'Log in with your details once, and checkout fills itself.';
+  $('#ac-save').textContent = customer ? 'Save details' : 'Continue';
+  $('#ac-skip').textContent = customer ? 'Log out on this device' : 'Skip for now';
+  for (const k in AC) { $(AC[k]).value = customer?.[k] || ''; $(AC[k]).removeAttribute('aria-invalid'); $(AC[k] + '-err').hidden = true; }
+  $('#ac-offers').checked = !!customer?.offers;
+  openDialog($('#account'));
+}
+function checkAccount(k) {
+  const el = $(AC[k]), v = FIELDS[k].clean(el.value), good = v !== '' && FIELDS[k].ok(v), err = $(AC[k] + '-err');
+  el.setAttribute('aria-invalid', !good);
+  err.textContent = good ? '' : k === 'email' && !v ? 'Enter your email.' : FIELDS[k].msg;
+  err.hidden = good;
+  return good;
+}
+$('#me').addEventListener('click', openAccount);
+$('#ac-help').href = `https://wa.me/${CONFIG.whatsapp}`;
+$('#ac-form').addEventListener('input', e => { const k = Object.keys(AC).find(k => AC[k] === '#' + e.target.id); if (k && e.target.getAttribute('aria-invalid') === 'true') checkAccount(k); });
+$('#ac-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const bad = Object.keys(AC).filter(k => !checkAccount(k));
+  if (bad.length) { $(AC[bad[0]]).focus(); return; }
+  customer = { ...Object.fromEntries(Object.keys(AC).map(k => [k, FIELDS[k].clean($(AC[k]).value)])), offers: $('#ac-offers').checked };
+  store.set('customer', customer);
+  for (const k in AC) $('#' + k).value = customer[k];
+  sendToSheet({ kind: 'customer', ...customer });
+  paintMe();
+  $('#account').close();
+});
+$('#ac-skip').addEventListener('click', () => {
+  if (customer) { customer = null; store.set('customer', null); for (const k in AC) $('#' + k).value = ''; paintMe(); }
+  $('#account').close();
+});
+$('#account').addEventListener('close', () => store.set('asked', true));
+// Ask once on the first visit, and never over something the customer already opened
+if (!customer && !store.get('asked')) setTimeout(() => { if (!customer && !$('dialog[open]') && document.activeElement !== $('#search')) openAccount(); }, 1500);
+
+/* ================================================================
+   Size chart
+   ================================================================ */
+let chartType = 'Hoodie', chartProduct = null;
+const suggestSize = chest => SIZES.find(s => chest <= FITS[s][1]);
+
+$('#chart-tabs').innerHTML = Object.keys(CHART).map(t => `<button type="button" class="chip" data-tab="${t}">${t}</button>`).join('');
+
+function renderChart() {
+  $$('[data-tab]').forEach(b => press(b, b.dataset.tab === chartType));
+  const top = isTop(chartType);
+  $('#finder').hidden = $('#chest-result').hidden = !top;
+  $('#chart-note').textContent = top
+    ? 'All measurements in inches. "Garment chest" is the full round of the piece, with oversized room built in. Want a closer fit? Go one size down.'
+    : 'All measurements in inches, taken on the garment itself. Compare with a pair that already fits you.';
+  $('#chart-head').innerHTML = ['Size', ...(top ? ['Fits chest'] : []), ...COLS(chartType)].map(c => `<th scope="col">${esc(c)}</th>`).join('');
+  const chest = parseFloat($('#chest').value);
+  const valid = top && chest >= 28 && chest <= 60;
+  const size = valid ? suggestSize(chest) : null;
+  $('#chest-result').textContent = !valid ? '' : size ? `Go for ${size}.` : 'That is above our XL range. Message us on WhatsApp before ordering.';
+
+  const active = size || (chartProduct && chosen[chartProduct.id]);
+  $('#chart-body').innerHTML = SIZES.map(s => `
+    <tr class="${s === active ? 'on' : ''}">
+      <th scope="row">${chartProduct && inStock(chartProduct, s) ? `<button type="button" class="link" data-pick="${s}" aria-label="Choose size ${s}">${s}</button>` : s}</th>
+      ${top ? `<td>${FITS[s].join('–')}</td>` : ''}${CHART[chartType][s].map(n => `<td>${n}</td>`).join('')}
+    </tr>`).join('');
+}
+function openChart(product) {
+  chartProduct = product;
+  if (product) chartType = product.type;
+  renderChart();
+  openDialog($('#sizes'));
+}
+$$('[data-size-chart]').forEach(b => b.addEventListener('click', () => openChart(null)));
+$('#chart-tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) { chartType = b.dataset.tab; renderChart(); } });
+$('#chest').addEventListener('input', renderChart);
+$('#chart-body').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick]');
+  if (b) { chosen[chartProduct.id] = b.dataset.pick; renderProduct(); $('#sizes').close(); }
+});
+
+/* ================================================================
+   Checkout
+   ================================================================ */
+const form = $('#checkout');
+$('#state').insertAdjacentHTML('beforeend', STATES.map(s => `<option>${s}</option>`).join(''));
+$('#co-sizes').innerHTML = SIZES.map(s => `<button type="button" class="chip" data-co-size="${s}">${s}</button>`).join('');
+$$('[data-upi-off]').forEach(e => e.textContent = CONFIG.upiDiscount);
+$$('[data-cod-fee]').forEach(e => e.textContent = CONFIG.codFee);
+
+function totals() {
+  const subtotal = order.product.price * order.qty;
+  const upi = form.payment.value === 'upi';
+  return { upi, subtotal, total: upi ? subtotal - CONFIG.upiDiscount : subtotal + CONFIG.codFee };
+}
+const row = (k, v, strong) => `<div${strong ? ' class="t"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`;
+
+function renderCheckout() {
+  const { product: p, size, qty } = order, t = totals();
+  $('#co-tile').style.setProperty('--tint', tint(p));
+  $('#co-img').src = img(Object.values(p.views)[0]);
+  $('#co-name').textContent = p.name;
+  $('#co-meta').textContent = meta(p);
+  $('#co-price').textContent = inr(p.price);
+  $('#co-qty').textContent = qty;
+  $('[data-qty="-1"]').disabled = qty <= 1;
+  $('[data-qty="1"]').disabled = qty >= CONFIG.maxQty;
+  $$('[data-co-size]').forEach(b => { press(b, b.dataset.coSize === size); b.disabled = !inStock(p, b.dataset.coSize); });
+  $('#pay-note').textContent = t.upi
+    ? 'We share the UPI payment details on WhatsApp after you send your order.'
+    : `Switch to UPI and pay ${inr(CONFIG.codFee + CONFIG.upiDiscount)} less.`;
+  $('#summary').innerHTML =
+    row(`Subtotal (${qty} ${qty > 1 ? 'items' : 'item'})`, inr(t.subtotal)) +
+    (t.upi ? row('Shipping', 'Free') + row('UPI discount', '−' + inr(CONFIG.upiDiscount)) : row('COD fee', inr(CONFIG.codFee))) +
+    row('Total', inr(t.total), true);
+  $('#co-total').textContent = inr(t.total);
+}
+
+function openCheckout(id) {
+  order = { product: byId(id), size: chosen[id], qty: 1 };
+  if (customer) ['name', 'phone', 'email'].forEach(k => { if (!$('#' + k).value) $('#' + k).value = customer[k]; });
+  form.hidden = false;
+  $('#confirm').hidden = true;
+  $('#drawer').setAttribute('aria-labelledby', 'drawer-title');
+  renderCheckout();
+  openDialog($('#drawer'));
+  track('InitiateCheckout', { content_ids: [id], content_name: order.product.name, content_type: 'product', num_items: 1, value: order.product.price, currency: 'INR' });
+}
+
+form.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.qty) order.qty = Math.min(CONFIG.maxQty, Math.max(1, order.qty + Number(b.dataset.qty)));
+  else if (b.dataset.coSize) { order.size = chosen[order.product.id] = b.dataset.coSize; renderProduct(); }
+  else return;
+  renderCheckout();
+});
+form.addEventListener('change', e => { if (e.target.name === 'payment') renderCheckout(); });
+
+// Accepts 98765 43210, 098765 43210 and +91 98765 43210
+function cleanPhone(v) {
+  const d = v.replace(/\D/g, '');
+  if (d.length === 12 && d.startsWith('91')) return d.slice(2);
+  if (d.length === 11 && d.startsWith('0')) return d.slice(1);
+  return d;
+}
+const oneLine = v => v.trim().replace(/\s+/g, ' ');
+const cleanEmail = v => v.trim().toLowerCase();
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const FIELDS = {
+  name:    { clean: oneLine, ok: v => v.length >= 2, msg: 'Enter your full name.' },
+  phone:   { clean: cleanPhone, ok: v => /^[6-9]\d{9}$/.test(v), msg: 'Enter a valid 10-digit mobile number.' },
+  email:   { clean: cleanEmail, ok: v => v === '' || EMAIL.test(v), msg: 'Check the email address, like you@gmail.com.' },
+  address: { clean: oneLine, ok: v => v.length >= 10, msg: 'Enter your house number, street and area.' },
+  pincode: { clean: v => v.replace(/\s/g, ''), ok: v => /^[1-9]\d{5}$/.test(v), msg: 'Enter a 6-digit pincode.' },
+  city:    { clean: oneLine, ok: v => v.length >= 2, msg: 'Enter your city.' },
+  state:   { clean: v => v, ok: v => v !== '', msg: 'Select your state.' }
+};
+function checkField(key) {
+  const el = $('#' + key), err = $(`#${key}-err`), f = FIELDS[key];
+  const good = f.ok(f.clean(el.value));
+  el.setAttribute('aria-invalid', !good);
+  err.textContent = good ? '' : f.msg;
+  err.hidden = good;
+  return good;
+}
+// Once a field shows an error, clear it as soon as the customer fixes it
+Object.keys(FIELDS).forEach(k => $('#' + k).addEventListener('input', e => { if (e.target.getAttribute('aria-invalid') === 'true') checkField(k); }));
+
+function orderId() {
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase().padEnd(4, 'X');
+  return `FSK-${String(d.getFullYear()).slice(2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${rand}`;
+}
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const bad = Object.keys(FIELDS).filter(k => !checkField(k));
+  if (bad.length) { $('#' + bad[0]).focus(); return; }
+
+  const c = Object.fromEntries(Object.entries(FIELDS).map(([k, f]) => [k, f.clean($('#' + k).value)]));
+  const { product: p, size, qty } = order, t = totals(), id = orderId();
+
+  const message = [
+    '*NEW ORDER: FASIONIK*',
+    `Order ID: ${id}`,
+    '',
+    '*Item*',
+    p.name,
+    details(p),
+    `Size: ${size}`,
+    `Qty: ${qty} x ${inr(p.price)}`,
+    '',
+    '*Payment*',
+    `Mode: ${t.upi ? 'Prepaid UPI' : 'Cash on Delivery'}`,
+    `Subtotal: ${inr(t.subtotal)}`,
+    t.upi ? `UPI discount: -${inr(CONFIG.upiDiscount)}` : `COD fee: +${inr(CONFIG.codFee)}`,
+    ...(t.upi ? ['Shipping: Free'] : []),
+    `*Total: ${inr(t.total)}*`,
+    '',
+    '*Deliver to*',
+    c.name,
+    `Phone: ${c.phone}`,
+    ...(c.email ? [`Email: ${c.email}`] : []),
+    c.address,
+    `${c.city}, ${c.state} - ${c.pincode}`
+  ].join('\n');
+  const url = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(message)}`;
+
+  // Confirmation screen. Its button covers browsers that block the automatic open.
+  $('#confirm-wa').href = url;
+  $('#confirm-details').innerHTML =
+    row('Order ID', id) + row('Item', `${esc(p.name)}, ${size} × ${qty}`) +
+    row('Payment', t.upi ? 'Prepaid UPI' : 'Cash on Delivery') + row('Total', inr(t.total), true);
+  $('#confirm-pay').textContent = t.upi
+    ? 'We will reply with UPI payment details.'
+    : `Keep ${inr(t.total)} ready when your order arrives.`;
+  form.hidden = true;
+  $('#confirm').hidden = false;
+  $('#drawer').setAttribute('aria-labelledby', 'confirm-title');
+  $('#product').close();      // "Keep shopping" goes straight back to the store
+  $('#confirm-title').focus();
+
+  sendToSheet({ kind: 'order', id, ...c, product: `${p.name}, ${details(p)}`, size, qty, payment: t.upi ? 'Prepaid UPI' : 'Cash on Delivery', total: t.total });
+  track('Purchase', { content_ids: [p.id], content_name: p.name, content_type: 'product', num_items: qty, value: t.total, currency: 'INR' }, { eventID: id });
+  window.open(url, '_blank', 'noopener');
+});
+
+/* ================================================================
+   Text controlled from admin.html. *stars* make bold text.
+   ================================================================ */
+$('#help-link').href = $('#help-tab').href = `https://wa.me/${CONFIG.whatsapp}`;
+$('#announcement').textContent = CONFIG.announcement;
+$('#hero-text').innerHTML = esc(CONFIG.heroText).replace(/\*(.+?)\*/g, '<strong>$1</strong>');
+$('#year').textContent = new Date().getFullYear();
+if (PRODUCTS[0]) {
+  const p = PRODUCTS[0];
+  $('#sample').innerHTML = `<b>NEW ORDER: FASIONIK</b><hr><b>Item</b><br>${esc(p.name)}<br>${esc(details(p))}<br>Size: L<br>Qty: 1 x ${inr(p.price)}<hr><b>Payment</b><br>Mode: Prepaid UPI<br>UPI discount: -${inr(CONFIG.upiDiscount)}<br>Shipping: Free<br><b>Total: ${inr(p.price - CONFIG.upiDiscount)}</b>`;
+}
+</script>
+</body>
+</html>

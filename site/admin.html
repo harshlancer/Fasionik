@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Fasionik Admin</title>
+  <link rel="icon" type="image/png" href="assests/logo-mark.png">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: {
+      colors: { ink: '#0A0A0A', paper: '#F8F8F8', red: { DEFAULT: '#E50914', dark: '#B80710' }, tile: '#ECECEC' },
+      fontFamily: { sans: ['Archivo', 'Arial', 'sans-serif'] }
+    } } };
+  </script>
+  <style>
+    body { background: #F8F8F8; color: #0A0A0A; }
+    .wide { font-stretch: 125%; font-weight: 900; text-transform: uppercase; }
+    :focus-visible { outline: 3px solid #E50914; outline-offset: 2px; }
+    .field { width: 100%; min-height: 44px; padding: 9px 12px; font-size: 16px; background: #fff; border: 1.5px solid #8A8A8A; border-radius: 0; }
+    .field:focus { outline: none; border-color: #0A0A0A; box-shadow: inset 0 0 0 1px #0A0A0A; }
+    .lbl { display: block; font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+    .hint { font-size: 14px; color: #525252; margin-top: 5px; }
+    .btn { min-height: 44px; padding: 0 16px; font-weight: 700; font-size: 14px; border: 1.5px solid #0A0A0A; background: #fff; }
+    .btn:hover { background: #ECECEC; }
+    .btn:disabled { opacity: .35; }
+    .shot { mix-blend-mode: multiply; }
+    dialog::backdrop { background: rgb(10 10 10 / .65); }
+    html:has(dialog[open]) { overflow: hidden; }
+  </style>
+</head>
+<body class="font-sans antialiased pb-20">
+
+  <header class="sticky top-0 z-20 bg-ink text-paper">
+    <div class="max-w-5xl mx-auto px-4 min-h-[64px] py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <h1 class="wide text-lg">Fasionik admin</h1>
+      <div class="flex items-center gap-4">
+        <a href="index.html" target="_blank" class="text-sm font-semibold underline underline-offset-4">View store</a>
+        <button id="download-data" type="button" class="h-11 px-4 border border-neutral-500 text-paper font-bold text-sm hover:bg-neutral-800">Download store-data.js</button>
+        <button id="save" type="button" class="h-11 px-6 bg-red hover:bg-red-dark text-white font-extrabold disabled:bg-neutral-700 disabled:text-neutral-400" disabled>Save changes</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4">
+    <p id="status" role="status" class="mt-4 p-3 border-l-4 bg-white font-medium" hidden></p>
+
+    <nav class="mt-6 flex flex-wrap gap-2" aria-label="Admin sections">
+      <button type="button" data-tab="products" class="btn">Products</button>
+      <button type="button" data-tab="settings" class="btn">Settings</button>
+      <button type="button" data-tab="chart" class="btn">Size chart</button>
+      <button type="button" data-tab="feedback" class="btn">Feedback</button>
+      <button type="button" data-tab="customers" class="btn">Orders and customers</button>
+    </nav>
+
+    <section id="tab-products" class="mt-7">
+      <div class="flex items-center justify-between gap-4">
+        <h2 class="text-2xl font-extrabold">Products <span id="count" class="text-neutral-600 font-semibold"></span></h2>
+        <button id="add" type="button" class="h-11 px-5 bg-ink text-paper font-bold">Add product</button>
+      </div>
+      <div class="mt-4 flex flex-wrap items-end gap-3">
+        <div class="flex-1 min-w-[180px]"><label class="lbl" for="q">Search</label><input class="field" type="search" id="q" placeholder="Name or colour"></div>
+        <div class="w-40"><label class="lbl" for="q-type">Type</label><select class="field" id="q-type"></select></div>
+        <div class="w-32"><label class="lbl" for="q-gender">For</label><select class="field" id="q-gender"><option value="">All</option><option>Men</option><option>Women</option><option>Unisex</option></select></div>
+        <button id="group" type="button" class="btn">Group by type</button>
+      </div>
+      <p class="hint">The store shows products in this same order. Use the arrows to move one, or "Group by type" to keep all tees, hoodies and so on together.</p>
+      <ul id="list" class="mt-4 border-t border-neutral-300"></ul>
+    </section>
+
+    <section id="tab-settings" class="mt-7 max-w-2xl" hidden>
+      <h2 class="text-2xl font-extrabold">Settings</h2>
+      <form id="settings" class="mt-5 space-y-5" onsubmit="return false">
+        <div><label class="lbl" for="s-whatsapp">WhatsApp number for orders</label><input class="field" id="s-whatsapp" name="whatsapp" inputmode="tel"><p class="hint">With country code, like 919098776826.</p></div>
+        <div class="grid sm:grid-cols-3 gap-4">
+          <div><label class="lbl" for="s-upi">UPI discount (₹)</label><input class="field" id="s-upi" name="upiDiscount" type="number" min="0" step="1"></div>
+          <div><label class="lbl" for="s-cod">COD fee (₹)</label><input class="field" id="s-cod" name="codFee" type="number" min="0" step="1"></div>
+          <div><label class="lbl" for="s-max">Max quantity per order</label><input class="field" id="s-max" name="maxQty" type="number" min="1" step="1"></div>
+        </div>
+        <div><label class="lbl" for="s-ann">Announcement bar</label><input class="field" id="s-ann" name="announcement" maxlength="70"><p class="hint">If you change the UPI discount, update the amount here too.</p></div>
+        <div><label class="lbl" for="s-delivery">Delivery time</label><input class="field" id="s-delivery" name="deliveryTime" maxlength="80" placeholder="4 to 7 days"><p class="hint">Shows in every product under "Delivery and returns". If empty, customers are told to ask on WhatsApp.</p></div>
+        <div><label class="lbl" for="s-returns">Return and exchange policy</label><textarea class="field" id="s-returns" name="returns" rows="4" maxlength="800" placeholder="How many days, what condition, who pays for pickup, how the refund is paid"></textarea><p class="hint">Write only what you will really do. Customers can hold you to it.</p></div>
+        <div><label class="lbl" for="s-care">Wash care for all products</label><textarea class="field" id="s-care" name="care" rows="3" maxlength="400"></textarea><p class="hint">A product's own wash care, if you fill it, is shown instead of this.</p></div>
+        <div><label class="lbl" for="s-title">Hero headline</label><textarea class="field" id="s-title" name="heroTitle" rows="2"></textarea></div>
+        <div><label class="lbl" for="s-text">Hero text</label><textarea class="field" id="s-text" name="heroText" rows="3"></textarea><p class="hint">Put *stars* around words to make them bold.</p></div>
+      </form>
+    </section>
+
+    <section id="tab-chart" class="mt-7" hidden>
+      <h2 class="text-2xl font-extrabold">Size chart</h2>
+      <p class="hint">All numbers in inches. Every clothing type you sell needs a size chart here.</p>
+      <form id="add-type" class="mt-5 p-4 bg-white border border-neutral-300 flex flex-wrap items-end gap-3">
+        <div class="flex-1 min-w-[200px]"><label class="lbl" for="t-name">Add a clothing type</label><input class="field" id="t-name" maxlength="20" placeholder="Shirt, Jeans, Joggers"></div>
+        <div class="w-44"><label class="lbl" for="t-kind">Worn as</label><select class="field" id="t-kind"><option value="top">Topwear</option><option value="bottom">Bottomwear</option></select></div>
+        <button class="h-11 px-5 bg-ink text-paper font-bold">Add type</button>
+        <p id="t-error" role="alert" class="w-full font-medium text-red-dark" hidden></p>
+      </form>
+      <div id="chart" class="mt-5 space-y-9"></div>
+    </section>
+
+    <section id="tab-feedback" class="mt-7 max-w-2xl" hidden>
+      <h2 class="text-2xl font-extrabold">Feedback</h2>
+      <p class="hint">Customer feedback arrives on your WhatsApp. Copy the real ones here to show them on the store. Add only those marked "Show on website: Yes".</p>
+      <form id="add-review" novalidate class="mt-5 p-4 bg-white border border-neutral-300 space-y-4">
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div><label class="lbl" for="v-name">Customer name</label><input class="field" id="v-name" maxlength="60"></div>
+          <div><label class="lbl" for="v-rating">Rating</label><select class="field" id="v-rating"><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select></div>
+        </div>
+        <div><label class="lbl" for="v-product">Product</label><select class="field" id="v-product"></select></div>
+        <div><label class="lbl" for="v-text">What they said</label><textarea class="field" id="v-text" rows="3" maxlength="500"></textarea></div>
+        <p id="v-error" role="alert" class="font-medium text-red-dark" hidden></p>
+        <button class="h-11 px-5 bg-ink text-paper font-bold">Add feedback</button>
+      </form>
+      <ul id="review-list" class="mt-6 border-t border-neutral-300"></ul>
+    </section>
+
+    <section id="tab-customers" class="mt-7 max-w-2xl" hidden>
+      <h2 class="text-2xl font-extrabold">Orders and customers</h2>
+      <div class="mt-4 p-4 bg-white border border-neutral-300">
+        <label class="lbl" for="c-sheet">Your Google Sheet link</label>
+        <div class="flex flex-wrap gap-3"><input class="field flex-1 min-w-[220px] !w-auto" id="c-sheet" placeholder="https://docs.google.com/spreadsheets/..."><button type="button" id="c-open" class="h-11 px-5 bg-ink text-paper font-bold">Open backend</button></div>
+        <p id="c-sheet-error" role="alert" class="mt-2 font-medium text-red-dark" hidden></p>
+        <p class="hint">In the Sheet, use the menu <strong>Fasionik</strong>, then <strong>Open panel</strong> to see orders, change their status and find customers. This link stays in this browser only. It is never put on your store.</p>
+      </div>
+      <p id="c-state" class="mt-3 p-3 border-l-4 bg-white font-medium"></p>
+      <p class="hint">Names, emails, phone numbers and orders from the store are saved in a Google Sheet that belongs to you. Set it up once:</p>
+      <ol class="mt-5 space-y-4 list-decimal pl-5">
+        <li>Open <a class="underline font-semibold" href="https://sheets.new" target="_blank" rel="noopener">a new Google Sheet</a> and name it "Fasionik customers".</li>
+        <li>In the Sheet, open <strong>Extensions</strong>, then <strong>Apps Script</strong>. Delete the code you see there.</li>
+        <li>Copy this code, paste it there and save.
+          <textarea id="c-code" class="field mt-2" style="font:13px/1.45 Consolas,monospace" rows="6" readonly aria-label="Code for Apps Script"></textarea>
+          <button type="button" id="c-copy" class="btn mt-2">Copy code</button></li>
+        <li>Press <strong>Deploy</strong>, then <strong>New deployment</strong>. Choose type <strong>Web app</strong>. Set "Execute as" to <strong>Me</strong> and "Who has access" to <strong>Anyone</strong>. Press Deploy and allow access.</li>
+        <li>Copy the Web app URL and paste it here.
+          <label class="lbl mt-2" for="c-url">Web app URL</label><input class="field" id="c-url" inputmode="url" placeholder="https://script.google.com/macros/s/.../exec">
+          <p id="c-error" role="alert" class="mt-2 font-medium text-red-dark" hidden></p>
+          <button type="button" id="c-test" class="btn mt-2">Test connection</button></li>
+        <li>Press <strong>Save changes</strong> at the top, then upload the store again if it is online.</li>
+        <li>Reload the Sheet. The <strong>Fasionik</strong> menu appears next to Help after a few seconds. Paste the Sheet link in the box above to open it from here.</li>
+      </ol>
+      <p class="hint mt-5">"Anyone" lets the store add rows. It does not let anyone read your Sheet. Do not share the Sheet itself by public link, and send offers only to people with "Offers OK: Yes".</p>
+    </section>
+  </main>
+  <script type="text/plain" id="gs-code">// Fasionik customer list. Paste this in your Google Sheet: Extensions > Apps Script.
+// The website can only add data. Orders and customers are shown only in the
+// panel inside this Sheet: menu Fasionik > Open panel.
+const CUSTOMERS = ['Phone', 'Email', 'Name', 'Offers OK', 'First seen', 'Last seen', 'Orders placed'];
+const ORDERS = ['Order ID', 'Date', 'Name', 'Phone', 'Email', 'Product', 'Size', 'Qty', 'Payment', 'Total', 'Address', 'City', 'State', 'Pincode', 'Status'];
+const STATUS = ['New', 'Confirmed', 'Packed', 'Shipped', 'Delivered', 'Cancelled'];
+
+function doGet() { return reply({ ok: true, app: 'fasionik' }); }
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    if (!e || !e.postData || e.postData.contents.length > 5000) return reply({ ok: false });
+    const d = JSON.parse(e.postData.contents);
+    const phone = text(d.phone, 10), email = text(d.email, 100).toLowerCase(), name = text(d.name, 80);
+    if (!/^[6-9]\d{9}$/.test(phone) || name.length < 2) return reply({ ok: false });
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return reply({ ok: false });
+    lock.waitLock(20000);
+
+    const isOrder = d.kind === 'order';
+    if (isOrder) {
+      const orders = tab('Orders', ORDERS), id = text(d.id, 30);
+      if (!id || has(orders, id)) return reply({ ok: true });      // already saved
+      add(orders, [id, now(), name, phone, email, text(d.product, 120), text(d.size, 5), text(d.qty, 3), text(d.payment, 30), text(d.total, 10), text(d.address, 300), text(d.city, 60), text(d.state, 60), text(d.pincode, 6), 'New']);
+    }
+    saveCustomer(phone, email, name, d.offers, isOrder);
+    return reply({ ok: true });
+  } catch (err) {
+    console.error(err);
+    return reply({ ok: false });
+  } finally { lock.releaseLock(); }
+}
+
+// Same phone and email: update that row. Otherwise add a new one.
+function saveCustomer(phone, email, name, offers, isOrder) {
+  const sheet = tab('Customers', CUSTOMERS), rows = sheet.getDataRange().getDisplayValues();
+  const at = rows.findIndex((r, i) => i > 0 && r[0] === phone && (r[1] === email || (isOrder && !email)));
+  if (at < 0) { add(sheet, [phone, email, name, offers === true ? 'Yes' : 'No', now(), now(), isOrder ? '1' : '0']); return; }
+  const r = rows[at];
+  const next = [phone, r[1], safe(name), typeof offers === 'boolean' ? (offers ? 'Yes' : 'No') : r[3], r[4], now(), String(Number(r[6] || 0) + (isOrder ? 1 : 0))];
+  sheet.getRange(at + 1, 1, 1, next.length).setNumberFormat('@').setValues([next]);
+}
+
+/* ---------- Panel inside the Sheet ---------- */
+function onOpen() { SpreadsheetApp.getUi().createMenu('Fasionik').addItem('Open panel', 'openPanel').addToUi(); }
+function openPanel() {
+  SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(PANEL).setWidth(1200).setHeight(720), 'Fasionik panel');
+}
+// Runs only for someone who has opened this Sheet with their own Google account, never for website visitors
+function insiders() {
+  const me = Session.getActiveUser().getEmail();
+  if (!me || me !== Session.getEffectiveUser().getEmail()) throw new Error('Open the panel from the Sheet menu.');
+}
+function panelData() {
+  insiders();
+  const read = (name, heads) => tab(name, heads).getDataRange().getDisplayValues().slice(1).filter(r => r[0]).map(r => heads.map((h, i) => r[i] || '')).reverse();
+  return { orders: read('Orders', ORDERS).map(r => { r[14] = STATUS.includes(r[14]) ? r[14] : 'New'; return r; }), people: read('Customers', CUSTOMERS) };
+}
+function panelStatus(id, status) {
+  insiders();
+  if (!STATUS.includes(status)) throw new Error('Unknown status.');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = tab('Orders', ORDERS), at = sheet.getDataRange().getDisplayValues().findIndex((r, i) => i > 0 && r[0] === id);
+    if (at < 0) throw new Error('Order not found. Press Refresh.');
+    sheet.getRange(at + 1, ORDERS.length, 1, 1).setValues([[status]]);
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+}
+
+function tab(name, heads) {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = book.getSheetByName(name);
+  if (!sheet) {
+    sheet = book.insertSheet(name);
+    sheet.getRange(1, 1, 1, heads.length).setValues([heads]).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+function has(sheet, id) { return sheet.getDataRange().getDisplayValues().some((r, i) => i > 0 && r[0] === id); }
+function add(sheet, row) {
+  const at = sheet.getLastRow() + 1;
+  if (at > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), 100);
+  sheet.getRange(at, 1, 1, row.length).setNumberFormat('@').setValues([row.map(safe)]);
+}
+function text(v, max) { return String(v === undefined || v === null ? '' : v).trim().slice(0, max); }
+function safe(v) { return /^[=+\-@\t\r]/.test(v) ? "'" + v : v; }      // stops typed text running as a formula
+function now() { return Utilities.formatDate(new Date(), 'Asia/Kolkata', 'yyyy-MM-dd HH:mm'); }
+function reply(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+const PANEL = `<!DOCTYPE html>
+<html><head><base target="_blank"><style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 Arial,sans-serif;color:#1B0A0D;background:#fff}
+button,input,select{font:inherit;color:inherit}:focus-visible{outline:3px solid #1B0A0D;outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 18px;position:sticky;top:0;background:#fff;z-index:1}
+.top button,.act{min-height:40px;padding:0 16px;border:0;border-radius:20px;background:#F5EFF0;font-weight:bold;cursor:pointer}
+.top button[aria-pressed=true]{background:#1B0A0D;color:#fff}
+.top input,.top select{min-height:40px;border:1px solid #A4969A;border-radius:20px;padding:0 14px;background:#fff}.top input{flex:1;min-width:150px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));background:#E50914;color:#fff;padding:18px;gap:16px}
+.nums b{display:block;font-size:30px;line-height:1.1}
+#msg{padding:10px 18px;min-height:40px;color:#6B5A5D}#msg.bad{color:#B80710;font-weight:bold}
+.row{display:grid;gap:6px 18px;padding:14px 18px;border-top:1px solid #E6DDDF;align-items:start}
+.order{grid-template-columns:1.3fr 1.5fr 1fr 150px}.person{grid-template-columns:1.3fr 1.6fr 1fr 150px}
+.row p{margin:0;overflow-wrap:anywhere}.row small{font-size:13px;color:#6B5A5D}
+.row select{width:100%;min-height:40px;border:1px solid #A4969A;border-radius:10px;padding:0 8px;background:#fff;font-weight:bold}
+.row select.New{background:#FFC9DD}.row select.Cancelled{color:#6B5A5D}
+a{color:#B80710;font-weight:bold}
+@media(max-width:700px){.order,.person{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<div class="nums"><div><b id="n-new">-</b>New orders</div><div><b id="n-open">-</b>Being prepared or shipped</div><div><b id="n-value">-</b>Delivered value</div><div><b id="n-people">-</b>Customers</div></div>
+<div class="top"><button id="t-orders" aria-pressed="true">Orders</button><button id="t-people" aria-pressed="false">Customers</button>
+<input id="q" type="search" placeholder="Name, phone, order ID" aria-label="Search"><select id="f" aria-label="Filter"></select><button id="copy" hidden>Copy emails</button><button id="again">Refresh</button></div>
+<div id="msg" role="status">Loading...</div><div id="list"></div>
+<script>
+var STEPS=['New','Confirmed','Packed','Shipped','Delivered','Cancelled'],DATA=null,view='orders';
+function $(id){return document.getElementById(id)}
+function el(tag,text,cls){var e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'bad':''}
+function cell(){var d=el('div');for(var i=0;i<arguments.length;i++)if(arguments[i])d.appendChild(arguments[i]);return d}
+function chat(phone,text){var a=el('a','WhatsApp');a.href='https://wa.me/91'+phone+'?text='+encodeURIComponent(text);return a}
+function bold(t){var p=el('p');p.appendChild(el('b',t));return p}
+function setFilter(){var f=$('f');f.textContent='';(view==='orders'?['All orders'].concat(STEPS):['All customers','Offers OK']).forEach(function(t){f.appendChild(el('option',t))})}
+function matches(r){var q=$('q').value.trim().toLowerCase();return !q||r.join(' ').toLowerCase().indexOf(q)>-1}
+function shown(){var f=$('f');return DATA[view].filter(function(r){if(!matches(r))return false;if(!f.selectedIndex)return true;return view==='orders'?r[14]===f.value:r[3]==='Yes'})}
+function draw(){
+  if(!DATA)return;
+  var o=DATA.orders,count=function(a){return o.filter(function(r){return a.indexOf(r[14])>-1})};
+  $('n-new').textContent=count(['New']).length;$('n-open').textContent=count(['Confirmed','Packed','Shipped']).length;
+  $('n-value').textContent='₹'+count(['Delivered']).reduce(function(t,r){return t+(Number(r[9])||0)},0).toLocaleString('en-IN');$('n-people').textContent=DATA.people.length;
+  $('t-orders').setAttribute('aria-pressed',view==='orders');$('t-people').setAttribute('aria-pressed',view==='people');$('copy').hidden=view==='orders';
+  var rows=shown(),list=$('list');list.textContent='';
+  rows.forEach(function(r){
+    var row=el('div','',view==='orders'?'row order':'row person');
+    if(view==='orders'){
+      var s=el('select','',r[14]);s.setAttribute('aria-label','Status of '+r[0]);
+      STEPS.forEach(function(t){var x=el('option',t);x.selected=t===r[14];s.appendChild(x)});
+      s.onchange=function(){change(r,s)};
+      row.appendChild(cell(bold(r[2]),el('p',r[3]),r[4]&&el('p',r[4]),chat(r[3],'Hi '+r[2]+', this is Fasionik about your order '+r[0]+'.')));
+      row.appendChild(cell(bold(r[5]),el('p','Size '+r[6]+', Qty '+r[7]),el('small',[r[10],r[11],r[12]].filter(Boolean).join(', ')+(r[13]?' - '+r[13]:''))));
+      row.appendChild(cell(bold('₹'+(Number(r[9])||0).toLocaleString('en-IN')),el('p',r[8]),el('small',r[1]+' / '+r[0])));
+      row.appendChild(cell(s));
+    }else{
+      row.appendChild(cell(bold(r[2]),el('small','Since '+r[4])));
+      row.appendChild(cell(el('p',r[0]),el('p',r[1])));
+      row.appendChild(cell(el('p','Orders: '+r[6]),el('p','Offers OK: '+r[3])));
+      row.appendChild(cell(chat(r[0],'Hi '+r[2]+', this is Fasionik.')));
+    }
+    list.appendChild(row);
+  });
+  var what=view==='orders'?' orders':' customers';
+  say(rows.length?rows.length+what+(view==='orders'?'. New means the customer pressed Place order. Check their WhatsApp message before you confirm.':''):DATA[view].length?'Nothing matches.':'No'+what+' yet. They appear here when someone uses your store.');
+}
+function change(r,s){
+  var old=r[14],next=s.value;s.disabled=true;say('Saving...');
+  google.script.run.withSuccessHandler(function(){r[14]=next;draw()}).withFailureHandler(function(e){s.disabled=false;s.value=old;say('Not saved: '+e.message,true)}).panelStatus(r[0],next);
+}
+function load(){say('Loading...');google.script.run.withSuccessHandler(function(d){DATA=d;draw()}).withFailureHandler(function(e){say('Could not load: '+e.message,true)}).panelData()}
+function show(v){view=v;$('q').value='';setFilter();draw()}
+$('t-orders').onclick=function(){show('orders')};$('t-people').onclick=function(){show('people')};$('q').oninput=draw;$('f').onchange=draw;$('again').onclick=load;
+$('copy').onclick=function(){
+  var mails=shown().filter(function(r){return r[3]==='Yes'&&r[1]}).map(function(r){return r[1]}).filter(function(m,i,a){return a.indexOf(m)===i});
+  if(!mails.length){say('No customer here has agreed to offers yet.');return}
+  var t=el('textarea');t.value=mails.join(', ');document.body.appendChild(t);t.select();var ok=document.execCommand('copy');t.remove();
+  say(ok?mails.length+' emails copied. Only customers who agreed to offers are included.':'Could not copy. Open the Customers tab of the Sheet instead.',!ok);
+};
+setFilter();load();
+<\/script></body></html>`;
+</script>
+
+  <!-- PRODUCT EDITOR -->
+  <dialog id="editor" aria-labelledby="ed-title" class="m-auto p-0 w-[calc(100%-1.5rem)] max-w-2xl max-h-[94dvh] bg-paper text-ink">
+    <form id="product" novalidate class="flex flex-col max-h-[94dvh]">
+      <h2 id="ed-title" class="shrink-0 bg-ink text-paper px-5 py-4 text-lg font-extrabold"></h2>
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <h3 class="text-lg font-extrabold border-b border-neutral-300 pb-2">1. Photos and video</h3>
+        <fieldset>
+          <legend class="lbl">Photos</legend>
+          <div id="photos" class="grid grid-cols-3 gap-3"></div>
+          <p class="hint">Square photos on a white background look best. Sleeve is optional.</p>
+        </fieldset>
+        <fieldset>
+          <legend class="lbl">Video ad (optional)</legend>
+          <div class="flex flex-wrap items-center gap-4">
+            <div id="film" class="w-28 bg-ink text-paper text-center text-sm font-semibold flex items-center justify-center overflow-hidden" style="aspect-ratio:9/16"></div>
+            <div class="flex flex-col items-start gap-1">
+              <label class="btn inline-flex items-center cursor-pointer focus-within:ring-2 focus-within:ring-red">Choose video<input type="file" id="p-video" accept="video/mp4,video/webm" class="sr-only"></label>
+              <button type="button" id="no-film" class="min-h-[44px] text-sm font-semibold underline">Remove video</button>
+            </div>
+          </div>
+          <p class="hint">MP4 or WebM, up to 10 seconds and 15 MB. Vertical (9:16, like a Reel) looks best.</p>
+        </fieldset>
+        <h3 class="text-lg font-extrabold border-b border-neutral-300 pb-2">2. Product details</h3>
+        <div><label class="lbl" for="p-name">Product name</label><input class="field" id="p-name" name="name" maxlength="60"></div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          <div><label class="lbl" for="p-price">Price (₹)</label><input class="field" id="p-price" name="price" type="number" min="1" step="1"></div>
+          <div><label class="lbl" for="p-gsm">GSM (optional)</label><input class="field" id="p-gsm" name="gsm" type="number" min="1" step="1"></div>
+          <div><label class="lbl" for="p-color">Colour</label><input class="field" id="p-color" name="color" maxlength="30"></div>
+          <div><label class="lbl" for="p-type">Type</label><select class="field" id="p-type" name="type"></select></div>
+          <div><label class="lbl" for="p-gender">For</label><select class="field" id="p-gender" name="gender"><option>Men</option><option>Women</option><option>Unisex</option></select></div>
+          <div><label class="lbl" for="p-first">Photo shown first</label><select class="field" id="p-first" name="first"><option>Back</option><option>Front</option></select></div>
+        </div>
+
+        <h3 class="text-lg font-extrabold border-b border-neutral-300 pb-2">3. Description</h3>
+        <div>
+          <div class="flex items-center justify-between gap-3"><label class="lbl" for="p-desc">Description</label><button type="button" id="draft" class="min-h-[44px] text-sm font-semibold underline">Write a draft for me</button></div>
+          <textarea class="field" id="p-desc" name="desc" rows="5" maxlength="700" placeholder="What is the print? How does it feel and fit? What does it go with?"></textarea>
+        </div>
+        <div class="grid sm:grid-cols-3 gap-4">
+          <div><label class="lbl" for="p-fabric">Material</label><input class="field" id="p-fabric" name="fabric" maxlength="60" placeholder="100% cotton"></div>
+          <div><label class="lbl" for="p-fit">Fit</label><input class="field" id="p-fit" name="fit" maxlength="60" placeholder="Oversized"></div>
+          <div><label class="lbl" for="p-care">Wash care</label><input class="field" id="p-care" name="care" maxlength="80" placeholder="Cold wash, inside out"></div>
+        </div>
+        <p class="hint">Boxes you leave empty do not show on the store.</p>
+
+        <h3 class="text-lg font-extrabold border-b border-neutral-300 pb-2">4. Where it shows</h3>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div><label class="lbl" for="p-position">Position in store</label><input class="field" id="p-position" name="position" type="number" min="1" step="1"><p class="hint" id="pos-hint"></p></div>
+          <div><label class="lbl" for="p-label">Label on photo</label><select class="field" id="p-label" name="label"><option value="">No label</option><option>New</option><option>Bestseller</option><option>Limited</option></select><p class="hint">Customers can also filter by label.</p></div>
+        </div>
+        <label class="flex items-center gap-2 min-h-[44px] font-bold"><input type="checkbox" id="p-visible" name="visible" class="w-5 h-5 accent-black">Show this product on the store</label>
+
+        <h3 class="text-lg font-extrabold border-b border-neutral-300 pb-2">5. Stock</h3>
+        <fieldset>
+          <legend class="lbl">Sizes in stock</legend>
+          <div id="p-stock" class="flex gap-5"></div>
+          <p class="hint">Untick a size when it runs out. Untick all to show "Sold out".</p>
+        </fieldset>
+      </div>
+      <div class="shrink-0 bg-white border-t border-neutral-300 p-4">
+        <p id="ed-error" role="alert" class="mb-3 font-medium text-red-dark" hidden></p>
+        <div class="flex justify-end gap-3">
+          <button type="button" id="ed-cancel" class="btn">Cancel</button>
+          <button type="submit" class="h-11 px-6 bg-ink text-paper font-bold">Done</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+<script src="store-data.js"></script>
+<script>
+const $  = (s, root = document) => root.querySelector(s);
+const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const SIZES = ['S', 'M', 'L', 'XL'], VIEWS = ['Front', 'Back', 'Sleeve'];
+const ASSETS = 'assests', DATA_FILE = 'store-data.js';
+
+const data = structuredClone(window.STORE);
+const newPhotos = new Map();   // filename -> { blob, url, saved }
+let dirty = false;
+
+const photoUrl = f => newPhotos.get(f)?.url || `${ASSETS}/${encodeURIComponent(f)}`;
+
+function say(text, kind = 'ok') {
+  const el = $('#status');
+  el.hidden = false;
+  el.textContent = text;
+  el.style.borderColor = kind === 'error' ? '#E50914' : '#0A0A0A';
+}
+function changed() {
+  dirty = true;
+  $('#save').disabled = false;
+  say('You have unsaved changes.');
+}
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+
+/* ---------- Tabs ---------- */
+function showTab(name) {
+  if (name === 'chart' && typeof renderSizes === 'function') renderSizes();
+  $$('[data-tab]').forEach(b => {
+    const on = b.dataset.tab === name;
+    b.setAttribute('aria-pressed', on);
+    b.style.cssText = on ? 'background:#0A0A0A;color:#F8F8F8' : '';
+    $('#tab-' + b.dataset.tab).hidden = !on;
+  });
+}
+$$('[data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+showTab('products');
+
+/* ---------- Product list ---------- */
+// Positions of the products that match the search and filters
+function shownRows() {
+  const q = $('#q').value.trim().toLowerCase(), type = $('#q-type').value, who = $('#q-gender').value;
+  return data.products.map((p, i) => i).filter(i => {
+    const p = data.products[i];
+    return (!q || `${p.name} ${p.color}`.toLowerCase().includes(q)) && (!type || p.type === type) && (!who || p.gender === who);
+  });
+}
+function renderList() {
+  const type = $('#q-type').value;
+  $('#q-type').innerHTML = '<option value="">All</option>' + Object.keys(data.chart).map(t => `<option>${esc(t)}</option>`).join('');
+  $('#q-type').value = type in data.chart ? type : '';
+  const rows = shownRows();
+  $('#count').textContent = rows.length === data.products.length ? rows.length : `${rows.length} of ${data.products.length}`;
+  $('#list').innerHTML = rows.map((i, at) => {
+    const p = data.products[i];
+    const out = p.soldOut.length === 4 ? 'Sold out' : p.soldOut.length ? `Out of stock: ${p.soldOut.join(', ')}` : '';
+    return `
+    <li data-i="${i}" class="border-b border-neutral-300 py-4 flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div class="flex items-center gap-4 flex-1 min-w-[260px] ${p.visible ? '' : 'opacity-50'}">
+        <div class="w-20 h-20 shrink-0 bg-tile"><img src="${photoUrl(Object.values(p.views)[0])}" alt="" class="shot w-full h-full object-contain"></div>
+        <div class="min-w-0">
+          <p class="font-bold leading-tight">${i + 1}. ${esc(p.name)}${p.label ? ` <span class="text-sm text-red-dark">${esc(p.label)}</span>` : ''}</p>
+          <p class="text-sm text-neutral-600 mt-0.5">${esc(p.gender)} ${esc(p.type)}${p.gsm ? ` · ${p.gsm} GSM` : ''} · ${esc(p.color)}</p>
+          <p class="mt-1 font-extrabold tabular-nums">₹${p.price.toLocaleString('en-IN')}${p.visible ? '' : ' <span class="font-semibold">(hidden)</span>'}</p>
+          ${p.video ? '<p class="text-sm font-semibold">Has video</p>' : ''}
+${p.desc ? '' : '<p class="text-sm font-semibold text-red-dark">No description</p>'}
+          ${out ? `<p class="text-sm font-semibold text-red-dark">${out}</p>` : ''}
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-do="up" class="btn !px-3.5" aria-label="Move ${esc(p.name)} up" ${at ? '' : 'disabled'}>↑</button>
+        <button type="button" data-do="down" class="btn !px-3.5" aria-label="Move ${esc(p.name)} down" ${at < rows.length - 1 ? '' : 'disabled'}>↓</button>
+        <button type="button" data-do="hide" class="btn">${p.visible ? 'Hide' : 'Show'}</button>
+        <button type="button" data-do="edit" class="btn">Edit</button>
+        <button type="button" data-do="delete" class="btn text-red-dark !border-red-dark">Delete</button>
+      </div>
+    </li>`;
+  }).join('') || `<li class="py-10 text-neutral-600">${data.products.length ? 'No product matches. Clear the search or filters.' : 'No products yet. Use "Add product" to create your first one.'}</li>`;
+}
+$('#list').addEventListener('click', e => {
+  const b = e.target.closest('[data-do]');
+  if (!b) return;
+  const i = Number(b.closest('[data-i]').dataset.i), list = data.products, p = list[i];
+  switch (b.dataset.do) {
+    case 'edit': openEditor(i); return;
+    case 'up': case 'down': {        // move past the neighbour you can see, even when filtered
+      const rows = shownRows(), to = rows[rows.indexOf(i) + (b.dataset.do === 'up' ? -1 : 1)];
+      list.splice(i, 1); list.splice(to, 0, p); break;
+    }
+    case 'hide': p.visible = !p.visible; break;
+    case 'delete':
+      if (!confirm(`Delete "${p.name}" (${p.color})?`)) return;
+      list.splice(i, 1);
+  }
+  renderList(); changed();
+});
+
+['#q', '#q-type', '#q-gender'].forEach(s => $(s).addEventListener('input', renderList));
+$('#group').addEventListener('click', () => {
+  const types = [...new Set(data.products.map(p => p.type))], who = ['Men', 'Women', 'Unisex'];
+  data.products.sort((a, b) => types.indexOf(a.type) - types.indexOf(b.type) || who.indexOf(a.gender) - who.indexOf(b.gender));
+  renderList(); changed();
+});
+
+/* ---------- Product editor ---------- */
+const form = $('#product');
+let editing = null;      // index, or null for a new product
+let draftViews = {}, draftVideo = '', filmJob = 0;
+const fillTypes = () => { $('#p-type').innerHTML = Object.keys(data.chart).map(t => `<option>${esc(t)}</option>`).join(''); };
+fillTypes();
+$('#p-stock').innerHTML = SIZES.map(s => `<label class="flex items-center gap-2 min-h-[44px] font-bold"><input type="checkbox" value="${s}" class="w-5 h-5 accent-black">${s}</label>`).join('');
+
+function renderPhotos() {
+  $('#photos').innerHTML = VIEWS.map(v => `
+    <div>
+      <label class="block cursor-pointer focus-within:ring-2 focus-within:ring-red">
+        <span class="block aspect-square bg-tile">${draftViews[v]
+          ? `<img src="${photoUrl(draftViews[v])}" alt="${v} photo" class="shot w-full h-full object-contain">`
+          : `<span class="h-full flex items-center justify-center text-center text-sm font-semibold text-neutral-600 px-2">Add ${v.toLowerCase()} photo</span>`}</span>
+        <span class="block bg-ink text-paper text-center text-sm font-bold py-2">${v}${draftViews[v] ? ': change' : ''}</span>
+        <input type="file" accept="image/*" data-photo="${v}" class="sr-only">
+      </label>
+      ${v === 'Sleeve' && draftViews[v] ? '<button type="button" id="no-sleeve" class="w-full min-h-[44px] text-sm font-semibold underline">Remove</button>' : ''}
+    </div>`).join('');
+}
+function renderFilm() {
+  $('#film').innerHTML = draftVideo ? `<video src="${photoUrl(draftVideo)}" muted loop autoplay playsinline class="w-full h-full object-cover"></video>` : 'No video yet';
+  $('#no-film').hidden = !draftVideo;
+}
+$('#no-film').addEventListener('click', () => { filmJob++; draftVideo = ''; renderFilm(); });
+// Resolves to the length in seconds, or rejects if the browser cannot play the file
+const filmLength = url => new Promise((ok, no) => {
+  const v = document.createElement('video');
+  const late = setTimeout(() => no(new Error('timeout')), 15000);
+  const done = () => { if (Number.isFinite(v.duration)) { clearTimeout(late); v.videoWidth ? ok(v.duration) : no(new Error('no picture')); } };
+  v.onerror = () => { clearTimeout(late); no(new Error('cannot play')); };
+  v.onloadedmetadata = () => { done(); if (!Number.isFinite(v.duration)) v.currentTime = 1e7; };   // some WebM files hide their length until the end is read
+  v.ondurationchange = done;
+  v.preload = 'metadata'; v.muted = true; v.src = url;
+});
+$('#p-video').addEventListener('change', async e => {
+  const file = e.target.files[0], job = ++filmJob;
+  e.target.value = '';
+  if (!file) return;
+  if (!['video/mp4', 'video/webm'].includes(file.type)) { editorError('Use an MP4 or WebM video. iPhone MOV files need converting to MP4 first.'); return; }
+  if (file.size > 15 * 1024 * 1024) { editorError('This video is over 15 MB. Export it smaller, at 720p for example.'); return; }
+  const url = URL.createObjectURL(file);
+  let problem = '';
+  try {
+    const sec = await filmLength(url);
+    if (sec > 10.9) problem = `This video is ${Math.round(sec)} seconds long. Trim it to 10 seconds.`;
+  } catch { problem = 'This video could not be played. Export it as MP4 (H.264) and try again.'; }
+  if (job !== filmJob) { URL.revokeObjectURL(url); return; }      // a newer choice or another product took over
+  editorError(problem);
+  if (problem) { URL.revokeObjectURL(url); return; }
+  draftVideo = `product-${Date.now()}-video.${file.type === 'video/webm' ? 'webm' : 'mp4'}`;
+  newPhotos.set(draftVideo, { blob: file, url, saved: false });
+  renderFilm();
+});
+function editorError(text) { $('#ed-error').textContent = text; $('#ed-error').hidden = !text; }
+
+function openEditor(i) {
+  editing = i;
+  const p = i === null ? { name: '', price: '', gsm: '', color: '', type: 'Hoodie', gender: 'Men', views: {}, soldOut: [] } : data.products[i];
+  $('#ed-title').textContent = i === null ? 'Add product' : 'Edit product';
+  for (const k of ['name', 'price', 'gsm', 'color', 'type', 'gender']) form.elements[k].value = p[k] ?? '';
+  form.elements.first.value = Object.keys(p.views)[0] === 'Front' ? 'Front' : 'Back';
+  $$('#p-stock input').forEach(c => c.checked = !p.soldOut.includes(c.value));
+  for (const k of ['desc', 'fabric', 'fit', 'care', 'label']) form.elements[k].value = p[k] || '';
+  const last = data.products.length + (i === null ? 1 : 0);
+  form.elements.position.value = i === null ? 1 : i + 1;
+  form.elements.position.max = last;
+  $('#pos-hint').textContent = `1 shows first, ${last} shows last.`;
+  form.elements.visible.checked = i === null || p.visible;
+  draftViews = { ...p.views };
+  filmJob++; draftVideo = p.video || '';
+  renderFilm();
+  editorError('');
+  renderPhotos();
+  $('#editor').showModal();
+  $('#product > div').scrollTop = 0;
+}
+$('#draft').addEventListener('click', () => {
+  const f = form.elements, name = f.name.value.trim(), color = f.color.value.trim().toLowerCase();
+  if (!name || !color) { editorError('Fill in the product name and colour first, then ask for a draft.'); return; }
+  if (f.desc.value.trim() && !confirm('Replace the description you have now?')) return;
+  const who = { Men: 'for men', Women: 'for women', Unisex: 'for everyone' }[f.gender.value], type = f.type.value.toLowerCase();
+  const fit = f.fit.value.trim(), fabric = f.fabric.value.trim() || (f.gsm.value ? f.gsm.value + ' GSM fabric' : '');
+  f.desc.value = [`${name} in ${color}. ${/s$/.test(type) ? 'A pair of' : 'A'} ${type} ${who}, made to be worn often.`, fabric && `Fabric: ${fabric}.`, fit && `Fit: ${fit.toLowerCase()}.`, 'Check the size chart to find your size.'].filter(Boolean).join(' ');
+  editorError('');
+});
+$('#add').addEventListener('click', () => openEditor(null));
+$('#ed-cancel').addEventListener('click', () => $('#editor').close());
+$('#editor').addEventListener('close', () => { filmJob++; $('#film').innerHTML = ''; });
+
+// Shrinks photos so the store stays fast on mobile data
+async function shrink(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('Could not convert photo')), 'image/webp', 0.86));
+}
+$('#photos').addEventListener('change', async e => {
+  const file = e.target.files?.[0], view = e.target.dataset.photo;
+  if (!file) return;
+  try {
+    const blob = await shrink(file);
+    const ext = blob.type === 'image/webp' ? 'webp' : 'png';
+    const name = `product-${Date.now()}-${view.toLowerCase()}.${ext}`;
+    newPhotos.set(name, { blob, url: URL.createObjectURL(blob), saved: false });
+    draftViews[view] = name;
+    editorError('');
+    renderPhotos();
+  } catch { editorError('This photo could not be opened. Use a JPG, PNG or WebP file.'); }
+});
+$('#photos').addEventListener('click', e => { if (e.target.id === 'no-sleeve') { delete draftViews.Sleeve; renderPhotos(); } });
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = form.elements;
+  const name = f.name.value.trim(), color = f.color.value.trim(), price = Number(f.price.value), gsm = f.gsm.value === '' ? null : Number(f.gsm.value), position = Number(f.position.value);
+  const problem =
+    !draftViews.Front || !draftViews.Back ? 'Add both a front and a back photo.' :
+    !name ? 'Enter a product name.' :
+    !Number.isInteger(price) || price < 1 ? 'Enter the price in whole rupees.' :
+    gsm !== null && (!Number.isInteger(gsm) || gsm < 1) ? 'Enter the GSM as a whole number, or leave it empty.' :
+    !color ? 'Enter a colour.' :
+    !Number.isInteger(position) || position < 1 ? 'Enter the position as a whole number, 1 or more.' : '';
+  if (problem) { editorError(problem); return; }
+
+  const order = f.first.value === 'Front' ? ['Front', 'Back', 'Sleeve'] : ['Back', 'Front', 'Sleeve'];
+  const old = editing === null ? null : data.products[editing];
+  const p = {
+    id: old ? old.id : 'p-' + Date.now().toString(36),
+    name, color, gsm, type: f.type.value, gender: f.gender.value, price,
+    views: Object.fromEntries(order.filter(v => draftViews[v]).map(v => [v, draftViews[v]])),
+    ...(draftVideo && { video: draftVideo }),
+    ...Object.fromEntries(['desc', 'fabric', 'fit', 'care', 'label'].map(k => [k, f[k].value.trim()]).filter(e => e[1])),
+    visible: f.visible.checked,
+    soldOut: $$('#p-stock input').filter(c => !c.checked).map(c => c.value)
+  };
+  if (old) data.products.splice(editing, 1);
+  data.products.splice(position - 1, 0, p);      // past the end simply means last
+  $('#editor').close();
+  renderList(); changed();
+});
+
+/* ---------- Feedback ---------- */
+data.reviews ??= [];
+function renderReviews() {
+  const picked = $('#v-product').value;
+  $('#v-product').innerHTML = '<option value="">Whole store</option>' + data.products.map(p => `<option value="${esc(p.id)}">${esc(p.name)}, ${esc(p.color)}${p.gsm ? ` (${p.gsm} GSM)` : ''}</option>`).join('');
+  $('#v-product').value = data.products.some(p => p.id === picked) ? picked : '';
+  $('#review-list').innerHTML = data.reviews.map((r, i) => {
+    const p = data.products.find(p => p.id === r.product);
+    return `<li data-r="${i}" class="border-b border-neutral-300 py-4 flex flex-wrap items-start gap-x-4 gap-y-3">
+      <div class="flex-1 min-w-[240px] ${r.visible ? '' : 'opacity-50'}"><p class="font-bold">${esc(r.name)}, ${r.rating}/5${r.visible ? '' : ' (hidden)'}</p><p>${esc(r.text)}</p><p class="text-sm text-neutral-600">${p ? esc(p.name) + ', ' + esc(p.color) : 'Whole store'}</p></div>
+      <button type="button" data-act="hide" class="btn">${r.visible ? 'Hide' : 'Show'}</button>
+      <button type="button" data-act="delete" class="btn text-red-dark !border-red-dark">Delete</button></li>`;
+  }).join('') || '<li class="py-8 text-neutral-600">No feedback added yet.</li>';
+}
+$('#add-review').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#v-name').value.trim(), text = $('#v-text').value.trim();
+  const problem = !name ? 'Enter the customer name.' : !text ? 'Enter what they said.' : '';
+  $('#v-error').textContent = problem; $('#v-error').hidden = !problem;
+  if (problem) return;
+  data.reviews.unshift({ name, rating: Number($('#v-rating').value), product: $('#v-product').value, text, visible: true });
+  $('#v-name').value = $('#v-text').value = '';
+  renderReviews(); changed();
+});
+$('#review-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const i = Number(b.closest('[data-r]').dataset.r), r = data.reviews[i];
+  if (b.dataset.act === 'hide') r.visible = !r.visible;
+  else { if (!confirm(`Delete feedback from ${r.name}?`)) return; data.reviews.splice(i, 1); }
+  renderReviews(); changed();
+});
+$('[data-tab="feedback"]').addEventListener('click', renderReviews);
+
+/* ---------- Customers ---------- */
+const SHEET_URL = /^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/;
+$('#c-code').value = $('#gs-code').textContent;
+$('#c-url').value = data.settings.sheetUrl || '';
+function customerState(text) {
+  $('#c-state').textContent = text || (data.settings.sheetUrl ? 'A Sheet link is added. Use "Test connection" to check it.' : 'Not connected yet. Customer details are not reaching you.');
+}
+customerState();
+try { $('#c-sheet').value = localStorage.getItem('fasionik-admin-sheet') || ''; } catch {}
+$('#c-open').addEventListener('click', () => {
+  const url = $('#c-sheet').value.trim(), ok = /^https:\/\/docs\.google\.com\/spreadsheets\//.test(url);
+  $('#c-sheet-error').textContent = ok ? '' : 'Paste the link of your Google Sheet. It starts with https://docs.google.com/spreadsheets.';
+  $('#c-sheet-error').hidden = ok;
+  if (!ok) return;
+  try { localStorage.setItem('fasionik-admin-sheet', url); } catch {}
+  window.open(url, '_blank', 'noopener');
+});
+$('#c-copy').addEventListener('click', async () => {
+  $('#c-code').select();
+  try { await navigator.clipboard.writeText($('#c-code').value); } catch { document.execCommand('copy'); }
+  $('#c-copy').textContent = 'Copied';
+  setTimeout(() => $('#c-copy').textContent = 'Copy code', 2000);
+});
+$('#c-url').addEventListener('input', e => {
+  data.settings.sheetUrl = e.target.value.trim();
+  $('#c-error').hidden = true;
+  customerState(); changed();
+});
+$('#c-test').addEventListener('click', async () => {
+  const url = data.settings.sheetUrl || '', fail = t => { $('#c-error').textContent = t; $('#c-error').hidden = false; };
+  $('#c-error').hidden = true;
+  if (!SHEET_URL.test(url)) { fail('Paste the full Web app URL. It starts with https://script.google.com and ends with /exec.'); return; }
+  $('#c-test').disabled = true;
+  try {
+    const r = await (await fetch(url)).json();
+    if (r.app !== 'fasionik') throw new Error();
+    customerState('Connected. Press "Save changes" so the store uses it.');
+  } catch { fail('Could not connect. Check that "Who has access" is set to Anyone, and that you copied the Web app URL.'); }
+  $('#c-test').disabled = false;
+});
+
+/* ---------- Settings ---------- */
+const settings = $('#settings');
+for (const el of settings.elements) el.value = data.settings[el.name] ?? '';
+settings.addEventListener('input', e => {
+  const el = e.target;
+  data.settings[el.name] = el.type === 'number' ? (el.value === '' ? NaN : Number(el.value)) : el.value;
+  changed();
+});
+
+/* ---------- Size chart ---------- */
+const TOP_COLS = ['Garment chest', 'Length', 'Shoulder', 'Sleeve'], BOTTOM_COLS = ['Waist', 'Hip', 'Length', 'Thigh'];
+const colsOf = t => data.chartCols?.[t] || TOP_COLS;
+const cell = (path, v) => `<td class="p-1"><input class="field text-center !px-1" type="number" inputmode="decimal" min="1" step="0.5" data-path="${esc(path)}" aria-label="${esc(path.replace(/\|/g, ' '))}" value="${v > 0 ? v : ''}"></td>`;
+const table = (title, cols, rowOf, extra = '') => `
+  <div><h3 class="text-lg font-bold">${title}${extra}</h3>
+    <div class="overflow-x-auto"><table class="mt-2 w-full min-w-[440px]">
+      <thead><tr class="text-sm"><th class="w-12 text-left">Size</th>${cols.map(c => `<th class="py-1.5">${c}</th>`).join('')}</tr></thead>
+      <tbody>${SIZES.map(s => `<tr><th class="text-left">${s}</th>${rowOf(s)}</tr>`).join('')}</tbody>
+    </table></div></div>`;
+const renderSizes = () => $('#chart').innerHTML =
+  table('Body chest each size fits', ['From', 'To'], s => data.fits[s].map((v, n) => cell(`fits|${s}|${n}`, v)).join('')) +
+  Object.keys(data.chart).map(t => table(esc(t), colsOf(t), s => data.chart[t][s].map((v, n) => cell(`chart|${t}|${s}|${n}`, v)).join(''),
+    data.products.some(p => p.type === t) ? '' : ` <button type="button" data-remove="${esc(t)}" class="min-h-[44px] ml-3 text-sm font-semibold underline text-red-dark">Remove</button>`)).join('');
+renderSizes();
+$('#add-type').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#t-name').value.trim().replace(/\s+/g, ' ').replace(/[|:]/g, ''), bottom = $('#t-kind').value === 'bottom';
+  const problem = !name ? 'Enter a name for the type.' : Object.keys(data.chart).some(t => t.toLowerCase() === name.toLowerCase()) ? 'You already have this type.' : '';
+  $('#t-error').textContent = problem; $('#t-error').hidden = !problem;
+  if (problem) return;
+  data.chart[name] = Object.fromEntries(SIZES.map(s => [s, [NaN, NaN, NaN, NaN]]));
+  if (bottom) (data.chartCols ??= {})[name] = BOTTOM_COLS;
+  $('#t-name').value = '';
+  fillTypes(); renderSizes(); changed();
+  say(`${name} added. Fill in its sizes below, then you can add products of this type.`);
+  $('#chart > :last-child input').focus();
+});
+$('#chart').addEventListener('click', e => {
+  const b = e.target.closest('[data-remove]');
+  if (!b || !confirm(`Remove "${b.dataset.remove}" and its size chart?`)) return;
+  delete data.chart[b.dataset.remove]; delete data.chartCols?.[b.dataset.remove];
+  fillTypes(); renderSizes(); changed();
+});
+$('#chart').addEventListener('input', e => {
+  const keys = e.target.dataset.path.split('|'), last = keys.pop();
+  keys.reduce((o, k) => o[k], data)[last] = e.target.value === '' ? NaN : Number(e.target.value);
+  changed();
+});
+
+/* ---------- Saving to the store folder ---------- */
+function findProblem() {
+  const s = data.settings;
+  s.whatsapp = s.whatsapp.replace(/\D/g, '');
+  if (/^[6-9]\d{9}$/.test(s.whatsapp)) s.whatsapp = '91' + s.whatsapp;
+  settings.elements.whatsapp.value = s.whatsapp;
+  if (!/^[1-9]\d{10,14}$/.test(s.whatsapp)) return 'Settings: enter the WhatsApp number with country code.';
+  if (s.sheetUrl && !SHEET_URL.test(s.sheetUrl)) return 'Orders and customers: paste the full Web app URL, or leave it empty.';
+  const whole = (n, min) => Number.isInteger(n) && n >= min;
+  if (!whole(s.upiDiscount, 0) || !whole(s.codFee, 0)) return 'Settings: UPI discount and COD fee must be whole rupees, 0 or more.';
+  if (!whole(s.maxQty, 1)) return 'Settings: max quantity must be 1 or more.';
+  const cheap = data.products.find(p => p.price <= s.upiDiscount);
+  if (cheap) return `"${cheap.name}" costs no more than the UPI discount. Raise its price or lower the discount.`;
+  const nums = [...Object.values(data.fits), ...Object.values(data.chart).flatMap(t => Object.values(t))].flat();
+  if (nums.some(n => !(n > 0))) return 'Size chart: fill every box with a number above 0.';
+  return '';
+}
+
+// Remembers the chosen folder between visits
+function idb(mode, run) {
+  return new Promise((ok, no) => {
+    const open = indexedDB.open('fasionik-admin', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('kv');
+    open.onerror = () => no(open.error);
+    open.onsuccess = () => {
+      const req = run(open.result.transaction('kv', mode).objectStore('kv'));
+      req.onsuccess = () => ok(req.result);
+      req.onerror = () => no(req.error);
+    };
+  });
+}
+let folder = null;
+const recalled = idb('readonly', s => s.get('folder')).then(h => { folder = h || null; }).catch(() => {});
+
+async function isStoreFolder(dir) {
+  try { await dir.getFileHandle('index.html'); await dir.getFileHandle(DATA_FILE); await dir.getDirectoryHandle(ASSETS); return true; }
+  catch { return false; }
+}
+async function getFolder() {
+  if (folder) {
+    try {
+      if (await folder.requestPermission({ mode: 'readwrite' }) === 'granted' && await isStoreFolder(folder)) return folder;
+    } catch {}
+    folder = null;
+  }
+  say('Choose your fasionik-store folder, the one that contains index.html.');
+  const dir = await showDirectoryPicker({ id: 'fasionik', mode: 'readwrite' });
+  if (!await isStoreFolder(dir)) throw new Error('That is not the store folder. Press Save again and pick the folder that contains index.html.');
+  folder = dir;
+  idb('readwrite', s => s.put(dir, 'folder')).catch(() => {});
+  return dir;
+}
+async function write(dir, name, content) {
+  const w = await (await dir.getFileHandle(name, { create: true })).createWritable();
+  await w.write(content);
+  await w.close();
+}
+
+$('#download-data').addEventListener('click', () => {
+  const problem = findProblem();
+  if (problem) { say(problem, 'error'); return; }
+  data.savedAt = new Date().toISOString();
+  const content = '// Fasionik store data. Edit this with admin.html, not by hand.\nwindow.STORE = ' + JSON.stringify(data, null, 2) + ';\n';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type: 'application/javascript' }));
+  a.download = 'store-data.js';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  dirty = false;
+  $('#save').disabled = true;
+  say('Downloaded store-data.js. Replace it in your site folder and redeploy.');
+});
+
+$('#save').addEventListener('click', async () => {
+  const problem = findProblem();
+  if (problem) { say(problem, 'error'); return; }
+  if (!('showDirectoryPicker' in window)) { say('Saving works only in Chrome or Edge on a computer. Open admin.html there.', 'error'); return; }
+
+  $('#save').disabled = true;
+  const previous = data.savedAt;
+  try {
+    const dir = await getFolder();
+    const current = await (await (await dir.getFileHandle(DATA_FILE)).getFile()).text();
+    if (!current.includes(`"savedAt": ${JSON.stringify(previous)}`) &&
+        !confirm('The store was changed somewhere else after you opened this page. Overwrite those changes?')) {
+      throw new Error('Not saved. Reload this page to see the latest version.');
+    }
+    // Photos first, so the store never points to a missing file
+    const assets = await dir.getDirectoryHandle(ASSETS);
+    const used = new Set(data.products.flatMap(p => [...Object.values(p.views), p.video].filter(Boolean)));
+    for (const [name, photo] of newPhotos) {
+      if (!used.has(name) || photo.saved) continue;
+      await write(assets, name, photo.blob);
+      photo.saved = true;
+    }
+    await write(dir, 'store-data.backup.js', current);
+    data.savedAt = new Date().toISOString();
+    await write(dir, DATA_FILE, '// Fasionik store data. Edit this with admin.html, not by hand.\nwindow.STORE = ' + JSON.stringify(data, null, 2) + ';\n');
+    dirty = false;
+    say('Saved to your store folder. If your site is online, upload the folder again to update it.');
+  } catch (err) {
+    data.savedAt = previous;
+    $('#save').disabled = false;
+    say(err.name === 'AbortError' ? 'Not saved. No folder was chosen.' : err.message, 'error');
+  }
+});
+
+renderList();
+</script>
+</body>
+</html>
