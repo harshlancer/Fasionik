@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Fasionik Admin</title>
-  <link rel="icon" type="image/png" href="assests/logo-mark.png">
+  <link rel="icon" type="image/png" href="/assests/logo-mark.png">
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -36,7 +36,7 @@
     <div class="max-w-5xl mx-auto px-4 min-h-[64px] py-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <h1 class="wide text-lg">Fasionik admin</h1>
       <div class="flex items-center gap-4">
-        <a href="index.html" target="_blank" class="text-sm font-semibold underline underline-offset-4">View store</a>
+        <a href="/" target="_blank" class="text-sm font-semibold underline underline-offset-4">View store</a>
         <button id="download-data" type="button" class="h-11 px-4 border border-neutral-500 text-paper font-bold text-sm hover:bg-neutral-800">Download store-data.js</button>
         <button id="save" type="button" class="h-11 px-6 bg-red hover:bg-red-dark text-white font-extrabold disabled:bg-neutral-700 disabled:text-neutral-400" disabled>Save changes</button>
       </div>
@@ -382,13 +382,13 @@ setFilter();load();
     </form>
   </dialog>
 
-<script src="store-data.js"></script>
+<script src="/store-data.js"></script>
 <script>
 const $  = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 const SIZES = ['S', 'M', 'L', 'XL'], VIEWS = ['Front', 'Back', 'Sleeve'];
-const ASSETS = 'assests', DATA_FILE = 'store-data.js';
+const ASSETS = '/assests', DATA_FILE = 'store-data.js';
 
 const data = structuredClone(window.STORE);
 const newPhotos = new Map();   // filename -> { blob, url, saved }

@@ -10,7 +10,7 @@
   <meta property="og:description" content="Clothing for men and women. Free shipping on prepaid orders.">
   <meta property="og:image" content="assests/hero-hoodie.webp">
   <meta property="og:type" content="website">
-  <link rel="icon" type="image/png" href="assests/logo-mark.png">
+  <link rel="icon" type="image/png" href="/assests/logo-mark.png">
 
   <!-- ============================================================
        META PIXEL: PASTE YOUR FULL PIXEL CODE BELOW THIS COMMENT
@@ -29,7 +29,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Figtree:wght@400..800&display=swap" rel="stylesheet">
-  <link rel="preload" as="image" href="assests/hero-hoodie.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="/assests/hero-hoodie.webp" fetchpriority="high">
 
   <style>
     :root {
@@ -352,7 +352,7 @@
   <p id="announcement">FREE SHIPPING ON PREPAID ORDERS | FLAT ₹100 OFF ON UPI</p>
 
   <header>
-    <a href="#top" class="brand" aria-label="Fasionik home"><img src="assests/logo-mark.png" alt="" width="33" height="34">Fasionik</a>
+    <a href="#top" class="brand" aria-label="Fasionik home"><img src="/assests/logo-mark.png" alt="" width="33" height="34">Fasionik</a>
     <nav aria-label="Shop by" id="nav">
       <button type="button" data-go="gender:Men">Men</button>
       <button type="button" data-go="gender:Women">Women</button>
@@ -620,14 +620,14 @@
     </div>
   </dialog>
 
-<script src="store-data.js"></script>
+<script src="/store-data.js"></script>
 <script>
 /* ================================================================
    Products, prices, settings and size chart live in store-data.js.
    Open admin.html to change them.
    ================================================================ */
 const STORE    = window.STORE;
-const ASSETS   = 'assests/';                              // product image folder
+const ASSETS   = '/assests/';                              // product image folder
 const CONFIG   = STORE.settings;
 const PRODUCTS = STORE.products.filter(p => p.visible);
 const FITS     = STORE.fits;                              // body chest, inches
@@ -944,6 +944,7 @@ function renderProduct() {
 }
 function openProduct(id, size) {
   const p = viewing = byId(id);
+  if (!p) return;
   view = Object.keys(p.views)[0];
   stopFilm();
   const lines = list => list.filter(Boolean).map(t => `<p>${t}</p>`).join('');
@@ -993,7 +994,7 @@ $('#pv-count').addEventListener('click', () => { $('#pv-revs').open = true; $('#
 $('#pv-order').addEventListener('click', () => {
   if (!chosen[viewing.id]) {
     $('#pv-label').textContent = 'Pick a size first'; $('#pv-label').classList.add('err');
-    $('#pv-sizes button:not(:disabled)').focus();
+    $('#pv-sizes button:not(:disabled)')?.focus();
     return;
   }
   openCheckout(viewing.id);
@@ -1037,7 +1038,7 @@ fbForm.addEventListener('submit', e => {
 fbForm.addEventListener('input', () => FB_CHECKS.forEach(([err, ok]) => { if (!$(err).hidden) $(err).hidden = ok(); }));
 $('#pv-fb').addEventListener('click', () => {
   $('#fb-product').value = viewing.id;
-  addEventListener('popstate', () => setTimeout(() => $('#feedback').scrollIntoView(), 60), { once: true });
+  $('#product').addEventListener('close', () => setTimeout(() => $('#feedback').scrollIntoView(), 60), { once: true });
   $('#product').close();
 });
 
@@ -1316,6 +1317,71 @@ if (PRODUCTS[0]) {
   const p = PRODUCTS[0];
   $('#sample').innerHTML = `<b>NEW ORDER: FASIONIK</b><hr><b>Item</b><br>${esc(p.name)}<br>${esc(details(p))}<br>Size: L<br>Qty: 1 x ${inr(p.price)}<hr><b>Payment</b><br>Mode: Prepaid UPI<br>UPI discount: -${inr(CONFIG.upiDiscount)}<br>Shipping: Free<br><b>Total: ${inr(p.price - CONFIG.upiDiscount)}</b>`;
 }
+
+/* ================================================================
+   URL Routing (supports /collections/all, /collections/<cat>,
+   /product/<id>, /products/<id>, /wishlist, /feedback, /size-chart)
+   ================================================================ */
+function handleRoute() {
+  const path = location.pathname.replace(/\/+$/, '').toLowerCase();
+  const params = new URLSearchParams(location.search);
+  const q = params.get('q') || params.get('search');
+  if (q) { $('#search').value = q; active = { search: q }; showProducts(); $('#drop').scrollIntoView({ behavior: 'instant' }); return; }
+
+  const prodParam = params.get('product');
+  if (prodParam && byId(prodParam)) { openProduct(prodParam); return; }
+
+  if (!path || path === '/index.html') return;
+
+  if (path === '/wishlist') { go({ liked: 'yes' }); return; }
+  if (path === '/feedback') { $('#feedback').scrollIntoView({ behavior: 'instant' }); return; }
+  if (path === '/size-chart' || path === '/pages/size-chart') { openChart(null); return; }
+  if (path === '/cart') { $('#drop').scrollIntoView({ behavior: 'instant' }); return; }
+  if (path.startsWith('/pages/')) {
+    const page = path.slice(7);
+    if (page === 'faq' || page === 'shipping' || page === 'returns') {
+      $('.how').scrollIntoView({ behavior: 'instant' });
+    } else {
+      $('#feedback').scrollIntoView({ behavior: 'instant' });
+    }
+    return;
+  }
+
+  const prodMatch = path.match(/^\/products?\/([^/]+)$/);
+  if (prodMatch) {
+    const slug = decodeURIComponent(prodMatch[1]);
+    const p = byId(slug) || PRODUCTS.find(x => x.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') === slug);
+    if (p) openProduct(p.id);
+    else go({});
+    return;
+  }
+
+  const colMatch = path.match(/^\/collections(?:\/([^/]+))?$/);
+  if (colMatch) {
+    const raw = decodeURIComponent(colMatch[1] || 'all').replace(/[-_]+/g, ' ').trim();
+    if (!raw || raw === 'all' || raw === 'shop' || raw === 'new' || raw === 'featured') {
+      go({});
+      return;
+    }
+    const g = genders.find(x => x.toLowerCase() === raw);
+    if (g) { go({ gender: g }); return; }
+    const t = types.find(x => x.toLowerCase() === raw || typeName(x).toLowerCase() === raw || (raw === 'tshirts' && x === 'T-Shirt') || (raw === 't shirts' && x === 'T-Shirt'));
+    if (t) { go({ type: t }); return; }
+    const gsmMatch = raw.match(/^(\d+)\s*gsm$/);
+    if (gsmMatch && weights.includes(Number(gsmMatch[1]))) { go({ gsm: gsmMatch[1] }); return; }
+    const lbl = labels.find(x => x.toLowerCase() === raw);
+    if (lbl) { go({ label: lbl }); return; }
+    go({ search: raw });
+    return;
+  }
+
+  // Fallback for any other unknown path: show all products
+  go({});
+}
+$('.brand').addEventListener('click', () => {
+  if (location.pathname !== '/' && location.pathname !== '/index.html') history.replaceState(null, '', '/');
+});
+handleRoute();
 </script>
 </body>
 </html>
